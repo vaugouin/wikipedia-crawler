@@ -680,6 +680,8 @@ A chunk in error is retried once at the end of its language. A run that dies res
 
 `--check` calls the Enterprise API only when a language's last whole snapshot is older than the current month: snapshots come out on the 1st, so the API is asked a few times a month at most. Snapshots ingested by hand-run batches are recorded with `./wikipedia-dump-ingest.sh --mark-complete fr`. The title maps keep one file per chunk name, so a new snapshot overwrites the previous month's.
 
+**Removed pages (1.1.39).** A page deleted from Wikipedia, or unlinked from its Wikidata item, is absent from the next snapshot, and before 1.1.39 its rows stayed with `PAGE_EXISTS = 1` and their old sections. Once a language's snapshot is ingested whole, `--auto` reads the title maps of all its chunks and marks removed every live page whose Qid none of them lists: `PAGE_EXISTS = 0`, `MAIN_IMAGE_URL` emptied, sections, links, references and images deleted (the page row stays, and a page that comes back is written again with `PAGE_EXISTS = 1`). The sweep is refused when a chunk's map is missing or older than the snapshot, and when it would mark more than `WME_SWEEP_MAX_SHARE` (default 0.02) of the live pages; pages read live after the snapshot date are kept. By hand: `./wikipedia-dump-ingest.sh --sweep-removed fr` (dry run, prints the count and twenty absent Qids), then `--sweep-removed fr --write`, with `--force-sweep` to pass the share after checking the sample. The live crawl and `wikipedia-crawler-manual.sh` mark a page removed in the same way when the parse API answers `missingtitle` or when Wikidata no longer carries the sitelink.
+
 ```bash
 ./run-if-new-snapshot.sh --dry-run          # what it would do
 # crontab -e:

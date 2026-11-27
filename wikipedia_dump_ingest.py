@@ -29,6 +29,8 @@ Usage (on the VPS, through wikipedia-dump-ingest.sh):
     python wikipedia_dump_ingest.py --check            # 0 a snapshot waits, 1 nothing to do, 2 cannot tell
     python wikipedia_dump_ingest.py --auto             # every language, resumed (run-if-new-snapshot.sh)
     python wikipedia_dump_ingest.py --mark-complete fr # record a snapshot ingested by hand-run batches
+    python wikipedia_dump_ingest.py --sweep-removed fr # pages absent from the whole snapshot (dry run)
+    python wikipedia_dump_ingest.py --sweep-removed fr --write   # mark them removed (WIKIPEDIA-CRAWLER-029)
 
 Credentials: WME_USERNAME / WME_PASSWORD from the environment (.env); never printed.
 """
@@ -57,7 +59,7 @@ from dotenv import load_dotenv
 
 import citizenphil as cp
 import wikipedia_content_md as wcmd
-from wikipedia_page_writer import CONTENT_CONFIG, f_writelangtodb
+from wikipedia_page_writer import CONTENT_CONFIG, f_markpageremoved, f_writelangtodb
 from wikipedia_queries import CONTENT_SQL_BUILDERS
 
 load_dotenv()
@@ -292,6 +294,11 @@ INGEST_FLAG = os.path.join("dumpdata", "INGEST_IN_PROGRESS")
 # database (Wikipedia tables, InnoDB undo), on the same filesystem as this directory. Below
 # this many free GB, no new chunk starts; the run stops as incomplete and resumes later.
 MIN_FREE_GB = float(os.getenv("WME_INGEST_MIN_FREE_GB") or 40)
+# WIKIPEDIA-CRAWLER-029: the sweep of removed pages refuses to mark more than this share of a
+# language's live pages in one pass (2 % of 776,186 English pages is about 15,500). A real month
+# removes a few hundred; thousands mean an incomplete title map or a changed snapshot format,
+# and deleting the content of live pages on that basis cannot be undone. --force-sweep overrides.
+SWEEP_MAX_SHARE = float(os.getenv("WME_SWEEP_MAX_SHARE") or 0.02)
 
 
 def free_gb(path="."):
@@ -356,6 +363,75 @@ def mark_complete(wme, lang):
     print(f"{lang}: snapshot {date} marked as ingested whole ({n} chunks)")
 
 
+def sweep_removed(lang, date, available, mapdir, write, force=False):
+    """WIKIPEDIA-CRAWLER-029: mark removed the live pages of lang that the whole snapshot lacks.
+
+    A page deleted from Wikipedia, or unlinked from its Wikidata item, is simply absent from the
+    next snapshot, so the ingest never touches its rows: before this sweep they stayed with
+    PAGE_EXISTS = 1 and their old sections. The title maps (one per chunk, every record of the
+    chunk, target or not) give the Qids the snapshot holds; a live page row whose Qid none of
+    them lists is marked PAGE_EXISTS = 0 and loses its sections, links, references and images.
+
+    Runs only on a whole snapshot: every chunk's map must exist and be newer than the snapshot,
+    since a missing or older map would make its pages look removed. A page the live crawl read
+    successfully after the snapshot's date is kept (it may have been created since the cut).
+    Returns the number of pages marked (or that a dry run would mark), or None when refused.
+    """
+    cutoff = datetime.strptime(date[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    paths = []
+    for chunk in available:
+        path = os.path.join(mapdir, f"{chunk}.tsv.gz")
+        if not os.path.exists(path):
+            print(f"{lang} sweep refused: no title map for chunk {chunk} ({path})")
+            return None
+        if datetime.fromtimestamp(os.path.getmtime(path), timezone.utc) < cutoff:
+            print(f"{lang} sweep refused: title map {path} is older than snapshot {date}")
+            return None
+        paths.append(path)
+
+    cursor = cp.f_getconnection().cursor()
+    cursor.execute("SELECT ID_WIKIDATA, LAST_SUCCESS_AT FROM T_WC_WIKIPEDIA_PAGE_LANG "
+                   "WHERE LANG = %s AND (PAGE_EXISTS IS NULL OR PAGE_EXISTS <> 0)", (lang,))
+    live = {r["ID_WIKIDATA"]: r["LAST_SUCCESS_AT"] for r in cursor.fetchall()}
+    nlive = len(live)
+    for path in paths:
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            for line in fh:
+                parts = line.rstrip("\n").rsplit("\t", 2)
+                if len(parts) == 3:
+                    live.pop(parts[1], None)
+
+    removed, recent = [], 0
+    for qid, success_at in live.items():
+        if success_at and cp.paris_tz.localize(success_at).astimezone(timezone.utc) >= cutoff:
+            recent += 1                       # read live after the cut: not the snapshot's to judge
+            continue
+        removed.append(qid)
+    removed.sort()
+    print(f"{lang} sweep: {nlive} live pages, {len(removed)} absent from snapshot {date} "
+          f"({recent} more absent but crawled after it, kept)")
+    for qid in removed[:20]:
+        print(f"  absent: {qid}")
+    limit = int(nlive * SWEEP_MAX_SHARE)
+    if len(removed) > limit and not force:
+        print(f"{lang} sweep refused: {len(removed)} pages is above {SWEEP_MAX_SHARE:.0%} of the live "
+              f"pages ({limit}); check the title maps, then rerun with --sweep-removed {lang} --write --force-sweep")
+        return None
+    if not write:
+        print(f"{lang} sweep: dry run, nothing written (add --write)")
+        return len(removed)
+    cursor2 = cp.f_getconnection().cursor()
+    for i, qid in enumerate(removed, start=1):
+        f_markpageremoved(qid, lang, cursor2, f"absent from snapshot {date}", blncommit=False)
+        if i % 500 == 0:
+            cp.connectioncp.commit()
+            print(f"{lang} sweep: {i}/{len(removed)} marked")
+    cp.connectioncp.commit()
+    sv_set(lang + "sweepdone", date, f"{lang}wiki snapshot whose removed pages were swept (date_modified)")
+    print(f"{lang} sweep: {len(removed)} pages marked removed")
+    return len(removed)
+
+
 def run_auto(args, wme, targets, ctx):
     """Every language's latest snapshot, resumed from the server variables. True when all are whole."""
     args.write = True
@@ -376,6 +452,8 @@ def run_auto(args, wme, targets, ctx):
             continue
         if date == sv_get(lang + "snapshotdone"):
             print(f"{lang}: snapshot {date} already ingested")
+            if sv_get(lang + "sweepdone") != date:
+                sweep_removed(lang, date, available, args.title_map, write=True)
             continue
         if sv_get(lang + "snapshotcurrent") != date:
             sv_set(lang + "snapshotcurrent", date, f"{lang}wiki snapshot being ingested (date_modified)")
@@ -411,6 +489,9 @@ def run_auto(args, wme, targets, ctx):
             sv_set(lang + "enddatetime", datetime.now(cp.paris_tz).strftime("%Y-%m-%d %H:%M:%S"),
                    f"{lang}wiki snapshot ingest end")
             print(f"{lang}: snapshot {date} ingested whole")
+            # A refused sweep (above the share, or a map missing) leaves sweepdone behind, so it
+            # is tried again at the next run and stays visible in the report until settled.
+            sweep_removed(lang, date, available, args.title_map, write=True)
         else:
             complete = False
             print(f"{lang}: {len(available) - len(done)} chunk(s) still in error, left for the next run")
@@ -433,9 +514,13 @@ def main():
     ap.add_argument("--check", action="store_true", help="exit 0 if a snapshot waits, 1 if not, 2 if unknown")
     ap.add_argument("--auto", action="store_true", help="ingest every language's latest snapshot, resumed")
     ap.add_argument("--mark-complete", choices=["en", "fr"], help="record LANG's snapshot as ingested whole")
+    ap.add_argument("--sweep-removed", choices=["en", "fr"],
+                    help="mark removed LANG's live pages absent from the whole snapshot (dry run without --write)")
+    ap.add_argument("--force-sweep", action="store_true",
+                    help="let --sweep-removed mark more than WME_SWEEP_MAX_SHARE of the live pages")
     args = ap.parse_args()
-    if not (args.check or args.auto or args.mark_complete) and not (args.lang and args.chunks):
-        ap.error("--lang and --chunks are required, unless --check, --auto or --mark-complete")
+    if not (args.check or args.auto or args.mark_complete or args.sweep_removed) and not (args.lang and args.chunks):
+        ap.error("--lang and --chunks are required, unless --check, --auto, --mark-complete or --sweep-removed")
 
     if args.check:
         # Any failure must read "cannot tell" (2): an uncaught error exits 1, which the cron
@@ -450,6 +535,15 @@ def main():
     if args.mark_complete:
         mark_complete(wme, args.mark_complete)
         return
+    if args.sweep_removed:
+        lang = args.sweep_removed
+        meta = wme.snapshot(f"{lang}wiki_namespace_0")
+        date = meta.get("date_modified") or ""
+        if date != sv_get(lang + "snapshotdone"):
+            sys.exit(f"{lang}: snapshot {date or '?'} not ingested whole yet, no sweep")
+        n = sweep_removed(lang, date, snapshot_chunks(meta), args.title_map or "dumpdata",
+                          args.write, args.force_sweep)
+        sys.exit(0 if n is not None else 1)
 
     families = {f for f in args.families.split(",") if f}
     started = time.time()

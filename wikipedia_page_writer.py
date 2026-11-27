@@ -67,6 +67,64 @@ CONTENT_CONFIG = {
 }
 
 
+# Tables that hold a page's content, all keyed by (ID_WIKIDATA, LANG). The page row itself
+# (T_WC_WIKIPEDIA_PAGE_LANG) is kept, with PAGE_EXISTS = 0, so a removal stays visible and a
+# page that comes back is simply written again (f_writelangtodb sets PAGE_EXISTS back to 1).
+PAGE_CONTENT_TABLES = (
+    "T_WC_WIKIPEDIA_PAGE_LANG_SECTION",
+    "T_WC_WIKIPEDIA_PAGE_LANG_LINK",
+    "T_WC_WIKIPEDIA_PAGE_LANG_REFERENCE",
+    "T_WC_WIKIPEDIA_PAGE_LANG_IMAGE",
+)
+
+
+def f_markpageremoved(wikidata_id, strlanguage, cursor2, strreason, blncommit=True):
+    """Mark one (Qid, language) Wikipedia page as removed and delete its content rows.
+
+    A page leaves Wikipedia in two ways: the article is deleted (the parse API answers
+    "missingtitle"), or Wikidata stops linking the item to any article in that language
+    (sitelink removed, or moved to another item). Before WIKIPEDIA-CRAWLER-029 neither case
+    touched the database: PAGE_EXISTS stayed 1 and the old sections went on being served as
+    live content. Returns True when a live page row was found and marked.
+    """
+    cursor2.execute(
+        "SELECT ID_ROW FROM T_WC_WIKIPEDIA_PAGE_LANG WHERE ID_WIKIDATA = %s AND LANG = %s "
+        "AND (PAGE_EXISTS IS NULL OR PAGE_EXISTS <> 0)", (wikidata_id, strlanguage))
+    blnfound = cursor2.fetchone() is not None
+    if blnfound:
+        strnow = datetime.now(cp.paris_tz).strftime("%Y-%m-%d %H:%M:%S")
+        cursor2.execute(
+            "UPDATE T_WC_WIKIPEDIA_PAGE_LANG SET PAGE_EXISTS = 0, MAIN_IMAGE_URL = NULL, "
+            "LAST_CRAWLED_AT = %s, TIM_UPDATED = %s WHERE ID_WIKIDATA = %s AND LANG = %s",
+            (strnow, strnow, wikidata_id, strlanguage))
+    # The content rows go even when the page row was already marked: a page marked by an
+    # earlier pass whose deletes failed half-way is finished here.
+    for strtable in PAGE_CONTENT_TABLES:
+        cursor2.execute(f"DELETE FROM {strtable} WHERE ID_WIKIDATA = %s AND LANG = %s",
+                        (wikidata_id, strlanguage))
+    if blncommit:
+        cp.connectioncp.commit()
+    if blnfound:
+        print(f"Wikipedia page removed: {wikidata_id} ({strlanguage}), {strreason}")
+    return blnfound
+
+
+def f_sitelinkremoved(arrentities, wikidata_id, strkey, strprops="sitelinks"):
+    """True only when wbgetentities positively says the item has no ``strkey`` sitelink.
+
+    An item absent from the answer (API error, Qid redirected to another item) or flagged
+    "missing" (item deleted) proves nothing about the article, so it is never read as a
+    removal: a false "removed" would delete a live page's content.
+    """
+    entity = (arrentities or {}).get(wikidata_id)
+    if not isinstance(entity, dict) or "missing" in entity or entity.get("id") != wikidata_id:
+        return False
+    sitelinks = entity.get(strprops)
+    if not isinstance(sitelinks, dict):
+        return False
+    return strkey not in sitelinks
+
+
 def f_fetchlangpayload(session, wikidata_id, page_title, strkey, strlanguage, needs_image):
     """Fetch all network/parse data for one (entity, language) Wikipedia page.
 
@@ -93,6 +151,10 @@ def f_fetchlangpayload(session, wikidata_id, page_title, strkey, strlanguage, ne
         "http_status": None,
         "success": False,
         "has_content": False,
+        # True when Wikipedia answered that the page does not exist (parse API "missingtitle"):
+        # the sitelink still names it but the article was deleted. f_writelangtodb then marks
+        # the page removed instead of keeping its old content as if it were live.
+        "missing": False,
         # (display_order, title, CONTENT, CONTENT_MD); CONTENT_MD is None on the legacy fallback.
         "sections": [],
         "links": [],
@@ -167,6 +229,8 @@ def f_fetchlangpayload(session, wikidata_id, page_title, strkey, strlanguage, ne
         print(f'parse API error "{strerrorcode}" for {page_title} ({strlanguage}): {strerrorinfo}')
         intsuccess = False
         data = None
+        if strerrorcode == 'missingtitle':
+            payload["missing"] = True
         if strerrorcode != 'maxlag':
             break  # missingtitle, invalidtitle, ... -- retrying will not help
         dblretryafter = 5.0
@@ -239,6 +303,10 @@ def f_writelangtodb(payload, lngid, wikidata_id, strlanguage, strcontent, intind
     the single-Qid entry point passes ``False`` so a parallel container never
     clobbers the main crawler's monitoring counters.
     """
+    if payload.get("missing"):
+        f_markpageremoved(wikidata_id, strlanguage, cursor2, "deleted on Wikipedia (missingtitle)")
+        return lngencount, lngfrcount
+
     strkey = payload["site_key"]
     page_title = payload["page_title"]
     strwikipediapageurl = payload["page_url"]

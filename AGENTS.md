@@ -41,12 +41,13 @@ One stage of **Cinephile App** (GitHub `vaugouin`; siblings at `%USERPROFILE%/Co
 - What the snapshot ingest does not do, now that nothing else does it: images (`MAIN_IMAGE_URL`, the `WIKIPEDIA_*_PATH` columns, image lists) are left as they are.
 - **Never delete `dumpdata/INGEST_IN_PROGRESS` by hand during a run.**
 - Each chunk runs in a forked child (1.1.11, after an OOM kill at 21 GB). Test changes to the chunk loop under Linux: Windows has no fork and runs chunks inline.
+- **Removed pages (1.1.39, WIKIPEDIA-CRAWLER-029).** A page row is kept with `PAGE_EXISTS = 0` and its sections, links, references and images are deleted (`f_markpageremoved` in `wikipedia_page_writer.py`) when the parse API answers `missingtitle`, when `wbgetentities` positively shows the sitelink gone (`f_sitelinkremoved`: an item missing from the answer, deleted or redirected never counts), or when a whole snapshot lacks the Qid (`sweep_removed`, run by `--auto` after each language, by hand with `--sweep-removed LANG [--write]`). The sweep needs every chunk's title map newer than the snapshot, keeps pages read live after the snapshot, and refuses above `WME_SWEEP_MAX_SHARE` (default 2 %) of the live pages unless `--force-sweep`: never raise that share to get a refused sweep through without reading its sample of absent Qids first.
 - **Never remove the disk guard** (`WME_INGEST_MIN_FREE_GB`, default 40): a full snapshot grows the database by tens of GB on the same filesystem, and on 2026-10-20 it filled the VPS disk and crashed MariaDB. Measure with `doc/sql/check-table-sizes.sql` before and after a batch.
 
 ---
 
-**Last Updated**: 2026-11-15
-**Current Version**: 1.1.38 
+**Last Updated**: 2026-11-27
+**Current Version**: 1.1.39 
 
 ## Backlog (Nestor second-brain)
 

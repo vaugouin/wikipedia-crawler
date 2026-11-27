@@ -47,6 +47,8 @@ from wikipedia_http import get_session, get_worker_count
 from wikipedia_page_writer import (
     CONTENT_CONFIG,
     f_fetchlangpayload,
+    f_markpageremoved,
+    f_sitelinkremoved,
     f_writelangtodb,
 )
 from wikipedia_queries import CONTENT_SOURCE_FILTERS, CONTENT_SQL_BUILDERS
@@ -135,6 +137,9 @@ def f_wikipediaqidtosqleverything(strwikidataid, strcontent="item", arrlanguages
         if not page_title:
             print(f"No {strkey} Wikipedia page for {strwikidataid} "
                   f"(available: {sorted(sitelinks.keys())})")
+            # WIKIPEDIA-CRAWLER-029: a page stored earlier is stale once the sitelink is gone.
+            if f_sitelinkremoved(arrentities, strwikidataid, strkey, STRPROPS):
+                f_markpageremoved(strwikidataid, strlanguage, cursor2, "sitelink removed from Wikidata")
             arrresults[strlanguage] = False
             continue
         print(f"  {strlanguage}: {page_title}")
@@ -309,7 +314,10 @@ def f_wikipediacontenttosqleverything(strcontent, arrlanguages=("en", "fr"),
                     strkey = strlanguage + "wiki"
                     page_title = (sitelinks.get(strkey) or {}).get("title")
                     if not page_title:
-                        arrtasks.append((strlanguage, None, None))
+                        # WIKIPEDIA-CRAWLER-029: flag the removal, acted on in the drain below
+                        # where every database write happens.
+                        blnremoved = f_sitelinkremoved(arrentities, wikidata_id, strkey, STRPROPS)
+                        arrtasks.append((strlanguage, "" if blnremoved else None, None))
                         continue
                     future = executor.submit(
                         f_fetchlangpayload, session, wikidata_id,
@@ -328,6 +336,8 @@ def f_wikipediacontenttosqleverything(strcontent, arrlanguages=("en", "fr"),
                 for strlanguage, page_title, future in arrtasks:
                     if future is None:
                         print(f"  {strlanguage}: no Wikipedia page")
+                        if page_title == "":
+                            f_markpageremoved(wikidata_id, strlanguage, cursor2, "sitelink removed from Wikidata")
                         continue
                     print(f"  {strlanguage}: {page_title}")
                     # blnwritecounters=False: never touch the main crawler's counters.

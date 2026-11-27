@@ -20,7 +20,7 @@ from wikipedia_http import get_session, get_worker_count, rate_limit
 # Per-entity fetch + persist logic is shared with the single-Qid entry point
 # (wikipedia_functions.py); it lives in wikipedia_page_writer.py so that module
 # can be imported without launching a full crawl.
-from wikipedia_page_writer import f_fetchlangpayload, f_writelangtodb
+from wikipedia_page_writer import f_fetchlangpayload, f_markpageremoved, f_sitelinkremoved, f_writelangtodb
 # Per-family row-selection SQL (source table + exclusion chain + resume bound) lives
 # in wikipedia_queries.py so the on-demand entry point (wikipedia_functions.py) can run
 # a whole family with the same query without importing this module, whose body launches
@@ -438,6 +438,10 @@ try:
                                     if future is None:
                                         if blnpresent:
                                             print(f'No Wikipedia page found for {strcontent} id {wikidata_id} and language code {strlanguage}')
+                                        elif f_sitelinkremoved(arrentities, wikidata_id, strlanguage + 'wiki', strprops):
+                                            # WIKIPEDIA-CRAWLER-029: Wikidata no longer links the item to
+                                            # an article in this language; a stored page is now stale.
+                                            f_markpageremoved(wikidata_id, strlanguage, cursor2, "sitelink removed from Wikidata")
                                         continue
                                     payload = future.result()
                                     lngencount, lngfrcount = f_writelangtodb(
