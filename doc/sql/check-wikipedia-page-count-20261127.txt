@@ -1,0 +1,56 @@
+-- check-wikipedia-page-count.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-11-27 06:42:45 +0100
+--
++------+----------+------------------+------------------------------+
+| LANG | QIDS_ALL | QIDS_PAGE_EXISTS | QIDS_PAGE_EXISTS_NOT_DELETED |
++------+----------+------------------+------------------------------+
+| en   |   776186 |           776186 |                       776186 |
+| fr   |   421318 |           421318 |                       421318 |
++------+----------+------------------+------------------------------+
++------+--------------------+----------------------------+
+| LANG | QIDS_WITH_SECTIONS | SECTION_ROWS_FOR_REFERENCE |
++------+--------------------+----------------------------+
+| en   |             771398 |                    5682781 |
+| fr   |             424286 |                    3022058 |
++------+--------------------+----------------------------+
++-------------------+------+--------------------+
+| ITEM_TYPE         | LANG | QIDS_WITH_SECTIONS |
++-------------------+------+--------------------+
+| award             | en   |                 65 |
+| award             | fr   |                227 |
+| collection        | en   |                  5 |
+| collection        | fr   |                  5 |
+| episode           | en   |               1650 |
+| episode           | fr   |                203 |
+| group             | en   |                147 |
+| group             | fr   |                 95 |
+| item              | en   |             373177 |
+| item              | fr   |             212558 |
+| keyword           | en   |              21129 |
+| keyword           | fr   |              10697 |
+| movie             | en   |             162601 |
+| movie             | fr   |              86548 |
+| nomination        | en   |                  2 |
+| nomination        | fr   |                  4 |
+| other             | en   |                 52 |
+| other             | fr   |                 19 |
+| person            | en   |             173095 |
+| person            | fr   |             100004 |
+| season            | en   |                 77 |
+| season            | fr   |                 41 |
+| serie             | en   |              36619 |
+| serie             | fr   |              12991 |
+| sourcework        | en   |                523 |
+| sourcework        | fr   |                359 |
+| technical         | en   |                 23 |
+| technical         | fr   |                 15 |
+| topic             | en   |               1557 |
+| topic             | fr   |                 91 |
+| wikidatacharacter | en   |                676 |
+| wikidatacharacter | fr   |                429 |
++-------------------+------+--------------------+
++----------------+---------------+
+| QIDS_EN_AND_FR | QIDS_EN_OR_FR |
++----------------+---------------+
+|         359653 |        836031 |
++----------------+---------------+
