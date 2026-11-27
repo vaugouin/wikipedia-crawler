@@ -1,0 +1,48 @@
+-- check-wikipedia-page-namespaces.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-11-27 10:40:42 +0100
+--
++------+---------------------------------+--------+
+| LANG | PREFIX                          | PAGES  |
++------+---------------------------------+--------+
+| en   | (none)                          | 724841 |
+| en   | Category                        |  32079 |
+| en   | Template                        |   4867 |
+| en   | Wikipedia                       |    880 |
+| en   | Portal                          |    404 |
+| en   | Star Trek                       |     68 |
+| en   | Batman                          |     56 |
+| en   | Law & Order                     |     56 |
+| en   | Survivor                        |     53 |
+| en   | Doraemon                        |     47 |
+| en   | Star Wars                       |     45 |
+| en   | CSI                             |     43 |
+| en   | Mission                         |     41 |
+| en   | Transformers                    |     35 |
+| en   | The Year's Best Science Fiction |     35 |
+| en   | Love & Hip Hop                  |     34 |
+| en   | The Challenge                   |     33 |
+| en   | My Little Pony                  |     32 |
+| en   | NCIS                            |     31 |
+| en   | Crayon Shin-chan                |     30 |
+| en   | The Real World                  |     29 |
+| en   | Koh-Lanta                       |     25 |
+| en   | Top Chef                        |     25 |
+| en   | Jack Horkheimer                 |     24 |
+| en   | The Lord of the Rings           |     23 |
+| en   | Naruto                          |     23 |
+| en   | Dragon Ball Z                   |     20 |
+| en   | Supervivientes                  |     20 |
+| en   | List of Star Trek               |     20 |
+| fr   | (none)                          | 394470 |
+| fr   | Catégorie                       |  18858 |
+| fr   | Modèle                          |   2003 |
+| fr   | Portail                         |    692 |
+| fr   | Projet                          |    332 |
+| fr   | C'est dur d'être un homme       |     49 |
+| fr   | Batman                          |     40 |
+| fr   | Détective Conan                 |     32 |
+| fr   | Wikipédia                       |     27 |
+| fr   | La Légende de Zatoïchi          |     26 |
+| fr   | Doraemon                        |     25 |
+| fr   | Star Trek                       |     20 |
++------+---------------------------------+--------+

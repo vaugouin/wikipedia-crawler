@@ -116,8 +116,8 @@ def _sweep_env(tmp, chunks, live_rows):
 def test_sweep_marks_absent_pages_only():
     old = datetime(2026, 10, 1)
     after = datetime(2026, 11, 20)                  # read live after the snapshot: kept
-    rows = [{"ID_WIKIDATA": f"Q{i}", "LAST_SUCCESS_AT": old} for i in range(1, 101)]
-    rows.append({"ID_WIKIDATA": "Q999", "LAST_SUCCESS_AT": after})
+    rows = [{"ID_WIKIDATA": f"Q{i}", "LAST_SUCCESS_AT": old, "WIKIPEDIA_PAGE_TITLE": f"Page {i}"} for i in range(1, 101)]
+    rows.append({"ID_WIKIDATA": "Q999", "LAST_SUCCESS_AT": after, "WIKIPEDIA_PAGE_TITLE": "New page"})
     with tempfile.TemporaryDirectory() as tmp:
         seen = [f"Q{i}" for i in range(1, 101) if i != 7]
         wdi, marked, svs = _sweep_env(tmp, {"c0": seen[:50], "c1": seen[50:]}, rows)
@@ -129,8 +129,26 @@ def test_sweep_marks_absent_pages_only():
         assert svs.get("ensweepdone") == date
 
 
+def test_sweep_keeps_other_namespaces_and_redirect_sitelinks():
+    # First dry run on the VPS: categories and sitelinks to redirects made up nearly all of the
+    # 91,000 "absent" pages. Neither may be marked removed.
+    old = datetime(2026, 10, 1)
+    rows = [{"ID_WIKIDATA": f"Q{i}", "LAST_SUCCESS_AT": old, "WIKIPEDIA_PAGE_TITLE": f"Page {i}"} for i in range(1, 201)]
+    rows += [
+        {"ID_WIKIDATA": "Q1001", "LAST_SUCCESS_AT": old, "WIKIPEDIA_PAGE_TITLE": "Catégorie:Film tourné aux Açores"},
+        {"ID_WIKIDATA": "Q1002", "LAST_SUCCESS_AT": old, "WIKIPEDIA_PAGE_TITLE": "Peter_Pettigrow"},   # redirect sitelink
+        {"ID_WIKIDATA": "Q1003", "LAST_SUCCESS_AT": old, "WIKIPEDIA_PAGE_TITLE": "Star Trek: Gone"},    # colon, article
+    ]
+    with tempfile.TemporaryDirectory() as tmp:
+        wdi, marked, svs = _sweep_env(tmp, {"c0": [f"Q{i}" for i in range(1, 201)]}, rows)
+        with gzip.open(os.path.join(tmp, "c0.tsv.gz"), "at", encoding="utf-8") as fh:
+            fh.write("Peter Pettigrow\tQ5555\t1\n")       # filed under the target article's Qid
+        assert wdi.sweep_removed("fr", "2026-11-01T00:00:00Z", ["c0"], tmp, write=True) == 1
+        assert marked == ["Q1003"], marked
+
+
 def test_sweep_refuses_missing_map_and_mass_removal():
-    rows = [{"ID_WIKIDATA": f"Q{i}", "LAST_SUCCESS_AT": None} for i in range(1, 101)]
+    rows = [{"ID_WIKIDATA": f"Q{i}", "LAST_SUCCESS_AT": None, "WIKIPEDIA_PAGE_TITLE": f"Page {i}"} for i in range(1, 101)]
     with tempfile.TemporaryDirectory() as tmp:
         wdi, marked, svs = _sweep_env(tmp, {"c0": [f"Q{i}" for i in range(1, 51)]}, rows)
         date = "2026-11-01T00:00:00Z"

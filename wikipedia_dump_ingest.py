@@ -299,6 +299,22 @@ MIN_FREE_GB = float(os.getenv("WME_INGEST_MIN_FREE_GB") or 40)
 # removes a few hundred; thousands mean an incomplete title map or a changed snapshot format,
 # and deleting the content of live pages on that basis cannot be undone. --force-sweep overrides.
 SWEEP_MAX_SHARE = float(os.getenv("WME_SWEEP_MAX_SHARE") or 0.02)
+# Namespace prefixes of pages the namespace-0 snapshot never holds (canonical names and the
+# local ones of each wiki). A title like "Star Trek: Voyager" has a colon but no such prefix.
+NON_ARTICLE_NAMESPACES = {
+    "en": {"Category", "Template", "Wikipedia", "Portal", "Help", "File", "Image", "Draft", "Module",
+           "Book", "TimedText", "MediaWiki", "User", "Special", "Media", "Talk", "WP", "Project"},
+    "fr": {"Catégorie", "Modèle", "Wikipédia", "Portail", "Projet", "Aide", "Fichier", "Image",
+           "Module", "Référence", "Sujet", "Utilisateur", "Utilisatrice", "Spécial", "Média",
+           "Discussion", "MediaWiki", "TimedText", "Category", "Template", "Wikipedia", "Portal",
+           "Help", "File", "WP"},
+}
+
+
+def norm_title(title):
+    """Title as both sides compare it: spaces for underscores, first letter upper case."""
+    t = " ".join((title or "").replace("_", " ").split())
+    return t[:1].upper() + t[1:]
 
 
 def free_gb(path="."):
@@ -390,10 +406,12 @@ def sweep_removed(lang, date, available, mapdir, write, force=False):
         paths.append(path)
 
     cursor = cp.f_getconnection().cursor()
-    cursor.execute("SELECT ID_WIKIDATA, LAST_SUCCESS_AT FROM T_WC_WIKIPEDIA_PAGE_LANG "
+    cursor.execute("SELECT ID_WIKIDATA, LAST_SUCCESS_AT, WIKIPEDIA_PAGE_TITLE FROM T_WC_WIKIPEDIA_PAGE_LANG "
                    "WHERE LANG = %s AND (PAGE_EXISTS IS NULL OR PAGE_EXISTS <> 0)", (lang,))
-    live = {r["ID_WIKIDATA"]: r["LAST_SUCCESS_AT"] for r in cursor.fetchall()}
+    live = {r["ID_WIKIDATA"]: (r["LAST_SUCCESS_AT"], r["WIKIPEDIA_PAGE_TITLE"] or "") for r in cursor.fetchall()}
     nlive = len(live)
+
+    # Pass 1, by Qid: the snapshot files every article under its own Wikidata item.
     for path in paths:
         with gzip.open(path, "rt", encoding="utf-8") as fh:
             for line in fh:
@@ -401,17 +419,44 @@ def sweep_removed(lang, date, available, mapdir, write, force=False):
                 if len(parts) == 3:
                     live.pop(parts[1], None)
 
+    # Not the snapshot's to judge (first dry run, 2026-11-27: 64,052 English and 27,213 French
+    # pages "absent", and not one of a 14-Qid sample was removed):
+    # - a page outside namespace 0 (Category:, Template:, Portail:, ...): the snapshot holds
+    #   namespace 0 only, and 38,000 English and 22,000 French live rows are such pages;
+    # - a sitelink to a redirect (Wikidata badge "sitelink to redirect"): the snapshot lists the
+    #   redirect under the target article's Qid, so the title is there but our Qid is not. The
+    #   same holds for an item merged into another. Pass 2 keeps any page whose stored title the
+    #   snapshot carries, as an article or as a redirect.
+    namespaces = NON_ARTICLE_NAMESPACES.get(lang, set())
+    outside = [q for q, (_s, t) in live.items() if t.split(":", 1)[0] in namespaces and ":" in t]
+    for qid in outside:
+        del live[qid]
+    bytitle = {}
+    for qid, (_s, title) in live.items():
+        if title:
+            bytitle.setdefault(norm_title(title), []).append(qid)
+    titled = 0
+    for path in paths:
+        with gzip.open(path, "rt", encoding="utf-8") as fh:
+            for line in fh:
+                parts = line.rstrip("\n").rsplit("\t", 2)
+                if len(parts) == 3:
+                    for qid in bytitle.pop(norm_title(parts[0]), ()):
+                        del live[qid]
+                        titled += 1
+
     removed, recent = [], 0
-    for qid, success_at in live.items():
+    for qid, (success_at, _t) in live.items():
         if success_at and cp.paris_tz.localize(success_at).astimezone(timezone.utc) >= cutoff:
             recent += 1                       # read live after the cut: not the snapshot's to judge
             continue
         removed.append(qid)
     removed.sort()
-    print(f"{lang} sweep: {nlive} live pages, {len(removed)} absent from snapshot {date} "
-          f"({recent} more absent but crawled after it, kept)")
+    print(f"{lang} sweep: {nlive} live pages, {len(removed)} absent from snapshot {date}; kept: "
+          f"{len(outside)} outside namespace 0, {titled} whose title the snapshot carries under another Qid "
+          f"(redirect, merged item), {recent} crawled after the snapshot")
     for qid in removed[:20]:
-        print(f"  absent: {qid}")
+        print(f"  absent: {qid} {live[qid][1]}")
     limit = int(nlive * SWEEP_MAX_SHARE)
     if len(removed) > limit and not force:
         print(f"{lang} sweep refused: {len(removed)} pages is above {SWEEP_MAX_SHARE:.0%} of the live "
