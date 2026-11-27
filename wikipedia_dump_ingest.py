@@ -59,7 +59,8 @@ from dotenv import load_dotenv
 
 import citizenphil as cp
 import wikipedia_content_md as wcmd
-from wikipedia_page_writer import CONTENT_CONFIG, f_markpageremoved, f_writelangtodb
+from wikipedia_crawler_helpers import get_linked_pages_batch
+from wikipedia_page_writer import CONTENT_CONFIG, f_markpageremoved, f_sitelinkremoved, f_writelangtodb
 from wikipedia_queries import CONTENT_SQL_BUILDERS
 
 load_dotenv()
@@ -379,6 +380,32 @@ def mark_complete(wme, lang):
     print(f"{lang}: snapshot {date} marked as ingested whole ({n} chunks)")
 
 
+def confirm_sitelinks_removed(qids, lang):
+    """(confirmed, still_linked, unanswered): the Qids whose lang sitelink Wikidata shows gone."""
+    strkey = f"{lang}wiki"
+    confirmed, stillinked, unknown = [], 0, 0
+    for i in range(0, len(qids), 50):
+        batch = qids[i:i + 50]
+        try:
+            answer = get_linked_pages_batch(batch, "sitelinks", lang)
+        except Exception as err:            # WikidataTransientError included: never read as "gone"
+            print(f"  Wikidata unanswered for {len(batch)} Qids: {err}")
+            answer = None
+        entities = (answer or {}).get("entities") if isinstance(answer, dict) else None
+        if not entities:
+            unknown += len(batch)
+            continue
+        for qid in batch:
+            entity = entities.get(qid)
+            if f_sitelinkremoved(entities, qid, strkey):
+                confirmed.append(qid)
+            elif isinstance(entity, dict) and strkey in (entity.get("sitelinks") or {}):
+                stillinked += 1
+            else:
+                unknown += 1                # absent, deleted or redirected item: not ours to judge
+    return confirmed, stillinked, unknown
+
+
 def sweep_removed(lang, date, available, mapdir, write, force=False):
     """WIKIPEDIA-CRAWLER-029: mark removed the live pages of lang that the whole snapshot lacks.
 
@@ -455,8 +482,17 @@ def sweep_removed(lang, date, available, mapdir, write, force=False):
     print(f"{lang} sweep: {nlive} live pages, {len(removed)} absent from snapshot {date}; kept: "
           f"{len(outside)} outside namespace 0, {titled} whose title the snapshot carries under another Qid "
           f"(redirect, merged item), {recent} crawled after the snapshot")
+
+    # Absence from the snapshot is a candidate, not a proof. Second dry run, 2026-11-27: of 27
+    # sampled candidates, 21 were live articles carrying our very Qid on Wikipedia (Pittenweem,
+    # Cardenden, Norambuena, ...), missing from snapshots whose size looked whole (2.83 M frwiki,
+    # 7.32 M enwiki records). Only Wikidata confirming the sitelink gone makes a page removed:
+    # one wbgetentities call per 50 candidates, a Qid the call cannot answer is kept.
+    removed, stillinked, unknown = confirm_sitelinks_removed(removed, lang)
+    print(f"{lang} sweep: {len(removed)} confirmed by Wikidata (sitelink gone); kept: "
+          f"{stillinked} still linked (missing from the snapshot only), {unknown} unanswered")
     for qid in removed[:20]:
-        print(f"  absent: {qid} {live[qid][1]}")
+        print(f"  removed: {qid} {live[qid][1]}")
     limit = int(nlive * SWEEP_MAX_SHARE)
     if len(removed) > limit and not force:
         print(f"{lang} sweep refused: {len(removed)} pages is above {SWEEP_MAX_SHARE:.0%} of the live "

@@ -96,10 +96,19 @@ def test_writelangtodb_missing_marks_removed():
         wpw.cp.f_sqlupdatearray = saved
 
 
-def _sweep_env(tmp, chunks, live_rows):
-    """Title maps in tmp, a fake connection answering live_rows; returns (ingest module, marked)."""
+def _sweep_env(tmp, chunks, live_rows, linked=(), unanswered=()):
+    """Title maps in tmp, a fake connection answering live_rows; returns (ingest module, marked).
+
+    Wikidata is faked: every Qid has lost its sitelinks, except those in ``linked`` (still
+    linked to enwiki and frwiki) and those in ``unanswered`` (left out of the answer).
+    """
     import wikipedia_dump_ingest as wdi
     marked, svs = [], {}
+
+    def fake_batch(ids, props, langs):
+        return {"entities": {q: {"id": q, "sitelinks": ({"enwiki": {}, "frwiki": {}} if q in linked else {})}
+                             for q in ids if q not in unanswered}}
+    wdi.get_linked_pages_batch = fake_batch
     cur = Cur()
     cur.rows = live_rows
     wdi.cp.f_getconnection = lambda: type("C", (), {"cursor": lambda self: cur})()
@@ -159,6 +168,25 @@ def test_sweep_refuses_missing_map_and_mass_removal():
         # A map older than the snapshot is one of the previous month's: refused.
         os.utime(os.path.join(tmp, "c0.tsv.gz"), (0, datetime(2026, 10, 2, tzinfo=timezone.utc).timestamp()))
         assert wdi.sweep_removed("fr", date, ["c0"], tmp, write=True, force=True) is None
+
+
+def test_sweep_marks_only_what_wikidata_confirms():
+    # Second dry run on the VPS: live articles (Pittenweem, Norambuena, ...) missing from the
+    # snapshot. Absent but still linked on Wikidata, or unanswered: kept.
+    old = datetime(2026, 10, 1)
+    rows = [{"ID_WIKIDATA": f"Q{i}", "LAST_SUCCESS_AT": old, "WIKIPEDIA_PAGE_TITLE": f"Page {i}"} for i in range(1, 204)]
+    with tempfile.TemporaryDirectory() as tmp:
+        wdi, marked, svs = _sweep_env(tmp, {"c0": [f"Q{i}" for i in range(1, 201)]}, rows,
+                                      linked={"Q201"}, unanswered={"Q202"})
+        assert wdi.sweep_removed("en", "2026-11-01T00:00:00Z", ["c0"], tmp, write=True) == 1
+        assert marked == ["Q203"], marked
+
+        def broken(ids, props, langs):
+            raise RuntimeError("maxlag")
+        wdi.get_linked_pages_batch = broken
+        marked.clear()
+        assert wdi.sweep_removed("en", "2026-11-01T00:00:00Z", ["c0"], tmp, write=True) == 0
+        assert marked == []
 
 
 if __name__ == "__main__":
