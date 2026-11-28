@@ -251,10 +251,12 @@ def q(value):
     return "'" + str(value).replace("\\", "\\\\").replace("'", "''") + "'"
 
 
+# T_WC_T2S_MOVIE.ID_WIKIDATA is utf8mb4_general_ci, the reception tables are utf8mb4_unicode_ci:
+# without COLLATE the join fails with error 1267 (illegal mix of collations).
 FINISH_SQL = [
-    "UPDATE T_WC_T2S_MOVIE_RECEPTION r JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = r.ID_WIKIDATA "
+    "UPDATE T_WC_T2S_MOVIE_RECEPTION r JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = r.ID_WIKIDATA COLLATE utf8mb4_general_ci "
     "SET r.ID_MOVIE = m.ID_MOVIE WHERE r.ID_MOVIE IS NULL",
-    "UPDATE T_WC_T2S_MOVIE_RECEPTION_LABEL l JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = l.ID_WIKIDATA "
+    "UPDATE T_WC_T2S_MOVIE_RECEPTION_LABEL l JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = l.ID_WIKIDATA COLLATE utf8mb4_general_ci "
     "SET l.ID_MOVIE = m.ID_MOVIE WHERE l.ID_MOVIE IS NULL",
     "UPDATE T_WC_T2S_RECEPTION_LABEL d SET d.MOVIE_COUNT = (SELECT COUNT(*) FROM T_WC_T2S_MOVIE_RECEPTION_LABEL l "
     "WHERE l.ID_RECEPTION_LABEL = d.ID_RECEPTION_LABEL AND l.ID_MOVIE IS NOT NULL), d.TIM_UPDATED = NOW()",
