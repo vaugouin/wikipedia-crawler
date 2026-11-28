@@ -8,3 +8,4 @@ schedule
 pytz
 thefuzz
 python-dotenv>=1.0.0
+anthropic

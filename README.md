@@ -688,6 +688,26 @@ A chunk in error is retried once at the end of its language. A run that dies res
 41 6 * * * /home/debian/docker/wikipedia-crawler/run-if-new-snapshot.sh >> /home/debian/docker/wikipedia-crawler/dumpdata/run-if-new-snapshot.log 2>&1
 ```
 
+### Critical reception labels (1.1.48)
+
+`reception_labels.py` has Claude Haiku 5.5 read the lead and the reception, box office, legacy, controversy and censorship sections of each English movie page (75,529 pages on 2026-11-28) and store what the text states in words: 15 labels (five critics verdicts from panned to acclaimed, divided critics, box office hit, bomb and record, cult, notoriously bad, reappraised, controversial, banned, censored), each with the sentence that states it, plus the Rotten Tomatoes, Metacritic and CinemaScore figures the page quotes. A label whose quoted sentence is not found in the text is dropped. Nothing is derived from a score, from box office figures or from one critic's opinion.
+
+Tables (`doc/sql/migration-reception-labels.sql`): `T_WC_T2S_RECEPTION_LABEL` (the 15 labels), `T_WC_T2S_MOVIE_RECEPTION_LABEL` (film x label, detail and quoted sentence), `T_WC_T2S_MOVIE_RECEPTION` (one row per film read, even with no label: text hash, scores, critics scale 1 to 5).
+
+**What triggers a new reading.** `TEXT_HASH` is the SHA-256 of the exact text sent to the model: the lead without its infobox and the sections above without link targets. An edit to the plot, the cast, the infobox or a link leaves it unchanged; an edit to a sentence the model reads changes it, and the film is read again. A film that loses its reception sections, or whose page is removed, loses its rows.
+
+**When it runs.** `wikipedia_dump_ingest.py --auto` calls `reception_labels.auto()` last, once the snapshots are ingested whole; a failure there never fails the ingest. By hand, in the same container:
+
+```bash
+python reception_labels.py auto --dry-run   # how many films are new or changed; sends and writes nothing
+python reception_labels.py auto             # label them and write the tables
+python reception_labels.py auto --force     # above the limits below
+```
+
+It needs `ANTHROPIC_API_KEY` in the env file and the `anthropic` package in the image (rebuild after 1.1.48); without the key it prints one line and does nothing. It refuses to read more than `RECEPTION_LABELS_MAX_CHANGED` films (default 8,000) or to clear more than `RECEPTION_LABELS_MAX_GONE` (default 1,500) without `--force`: each film is paid for (about $0.23 per 1,000 films in batch, $17.37 for the first run), and a mass change means the text is built differently than before, not that Wikipedia changed. Batches in flight are recorded in `dumpdata/reception-labels/auto-pending.json` and collected by the next run.
+
+The first run (2026-11-28) was made from a PC without database access, through `doc/sql/extract-reception-labels-text.sql` and a generated `doc/sql/load-reception-labels.sql`; the `parse`, `submit`, `fetch` and `sql` commands remain for that path. The prompt lives in `reception_labels_pilot.py`, with the pilot that chose the model settings (Haiku with thinking on agreed with Sonnet 5.5 on 90 % of 543 films, 70 % with thinking off). Tests: `python test_reception_labels.py`.
+
 ## Important detail about resume behavior
 
 The resume mechanism is checkpoint-based, not transactionally exact.

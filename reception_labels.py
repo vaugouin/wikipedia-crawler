@@ -1,4 +1,4 @@
-"""Critical reception labels of movies: full run over the English Wikipedia pages.
+"""Critical reception labels of movies, read from the English Wikipedia pages.
 
 Claude Haiku 5.5 (thinking on, Message Batches API) reads, for each film, the lead and the
 reception, box office, legacy, controversy and censorship sections, and returns the labels the
@@ -10,9 +10,23 @@ measured them on 543 films (2026-11-28: same labels as Sonnet 5.5 on 90 % of the
 thinking on, 70 % with thinking off, so thinking stays on). They are imported from there so that
 the pilot and the run cannot drift apart.
 
-The script has no database access: the text comes from the result of
-doc/sql/extract-reception-labels-text.sql and the labels leave as a .sql file of INSERTs for
-the tables of doc/sql/migration-reception-labels.sql.
+Which films are read again: T_WC_T2S_MOVIE_RECEPTION.TEXT_HASH holds the SHA-256 of the exact
+text that was sent to the model. That text is the lead without its infobox and the sections
+named above, and nothing else: an edit to the plot, the cast, the infobox or a link target
+leaves the hash unchanged and costs nothing; an edit to a sentence the model reads changes it.
+
+Two ways to run it.
+
+1. On the VPS, with the database (what `wikipedia_dump_ingest.py --auto` calls once a monthly
+   snapshot is ingested whole, and what can be run by hand in the same container):
+
+    python reception_labels.py auto             # label the films whose text changed, write the tables
+    python reception_labels.py auto --dry-run   # count them, send nothing, write nothing
+
+   It needs ANTHROPIC_API_KEY in the container's env file and does nothing without it.
+
+2. Without database access (the first run of 2026-11-28, from the PC): the text comes from the
+   result of doc/sql/extract-reception-labels-text.sql, the labels leave as a .sql of INSERTs.
 
     uv run --with anthropic python reception_labels.py parse <result of the extraction query>
     uv run --with anthropic python reception_labels.py submit     # one batch per 10,000 films
@@ -26,6 +40,7 @@ have an answer or a pending batch, so an interrupted run is resumed by running i
 import argparse
 import base64
 import glob
+import hashlib
 import json
 import os
 import re
@@ -44,6 +59,18 @@ SCALE = {code: i + 1 for i, code in enumerate(pilot.CRITICS_SCALE)}
 # Asked by the prompt but never found by either model in the pilot: not loaded.
 DROPPED_CODES = {"reputation_declined"}
 
+# auto refuses to send more films than this in one run (a month of Wikipedia edits changes a few
+# thousand reception texts; tens of thousands mean the text is built differently than at the
+# previous run, and every film sent is paid for), or to delete the labels of more than
+# AUTO_MAX_GONE films that no longer have a reception section. --force overrides both.
+AUTO_MAX_CHANGED = int(os.getenv("RECEPTION_LABELS_MAX_CHANGED") or 8000)
+AUTO_MAX_GONE = int(os.getenv("RECEPTION_LABELS_MAX_GONE") or 1500)
+# Same title tests as doc/sql/extract-reception-labels-text.sql: SENT is what the model reads
+# besides the lead, QUALIFIES is what makes a film worth reading at all.
+SENT = re.compile(r"recep|critic|respon|review|box office|legacy|impact|controvers|censor|banned", re.I)
+QUALIFIES = re.compile(r"recep|critic|respon|review|box office|legacy|impact", re.I)
+PENDING = os.path.join(WORKDIR, "auto-pending.json")
+
 
 def strip_infobox(text):
     """Drop the infobox list that opens the lead (nearly half of the lead's characters in the
@@ -51,39 +78,46 @@ def strip_infobox(text):
     return re.sub(r"\AInfobox\n+(?:- .*\n?)+", "", text).strip()
 
 
+def build_text(raw):
+    """The text sent to the model, from the film's sections joined as "## title\\ncontent"
+    (lead first). Markdown links and emphasis are removed, and the lead loses its infobox."""
+    parts = []
+    for sec in re.split(r"(?m)^## ", raw):
+        if not sec.strip():
+            continue
+        title, _, body = sec.partition("\n")
+        body = pilot.clean(body)
+        if not parts:                       # the lead comes first (DISPLAY_ORDER = 1)
+            title, body = "Lead", strip_infobox(body)
+        if body:
+            parts.append(f"## {title.strip()}\n{body}")
+    return "\n\n".join(parts)
+
+
+def text_hash(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def parse(path):
-    """Result of the extraction query to films.jsonl. Rows are `| Qid | piece | hash | base64 |`."""
+    """Result of the extraction query to films.jsonl. Rows are `| Qid | piece | hash | base64 |`
+    (the hash column, computed in SQL over the raw sections, is not used: TEXT_HASH is taken
+    over the text really sent)."""
     row = re.compile(r"^\| (Q\d+) +\| +(\d+) \| ([0-9a-f]{64}|) *\| ([A-Za-z0-9+/=]+) *\|$")
-    pieces, hashes = defaultdict(dict), {}
+    pieces = defaultdict(dict)
     with open(path, encoding="utf-8") as fh:
         for line in fh:
             m = row.match(line.rstrip("\n"))
-            if not m:
-                continue
-            qid, n, h, piece = m.groups()
-            pieces[qid][int(n)] = piece
-            if h:
-                hashes[qid] = h
+            if m:
+                pieces[m.group(1)][int(m.group(2))] = m.group(4)
     os.makedirs(WORKDIR, exist_ok=True)
     chars = 0
     with open(FILMS, "w", encoding="utf-8") as out:
         for qid in sorted(pieces, key=lambda q: int(q[1:])):
             raw = base64.b64decode("".join(p for _, p in sorted(pieces[qid].items()))).decode("utf-8", "replace")
-            parts = []
-            for sec in re.split(r"(?m)^## ", raw):
-                if not sec.strip():
-                    continue
-                title, _, body = sec.partition("\n")
-                body = pilot.clean(body)
-                if not parts:                       # the lead comes first (DISPLAY_ORDER = 1)
-                    title, body = "Lead", strip_infobox(body)
-                if body:
-                    parts.append(f"## {title.strip()}\n{body}")
-            text = "\n\n".join(parts)
+            text = build_text(raw)
             chars += len(text)
-            out.write(json.dumps({"qid": qid, "hash": hashes.get(qid), "text": text}, ensure_ascii=False) + "\n")
-    print(f"{len(pieces)} films written to {FILMS}, {chars // max(1, len(pieces))} characters per film, "
-          f"{sum(1 for q in pieces if q not in hashes)} without hash")
+            out.write(json.dumps({"qid": qid, "text": text}, ensure_ascii=False) + "\n")
+    print(f"{len(pieces)} films written to {FILMS}, {chars // max(1, len(pieces))} characters per film")
 
 
 def load_films():
@@ -105,19 +139,13 @@ def batch_files():
     return sorted(glob.glob(os.path.join(WORKDIR, "batch-*.json")))
 
 
-def submit(envfile, limit=None):
+def create_batches(c, films):
+    """One batch per BATCH_SIZE films ({"qid", "text"}); returns the batch ids."""
     from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
     from anthropic.types.messages.batch_create_params import Request
-    done = set(load_answers())
-    for path in batch_files():
-        with open(path) as fh:
-            meta = json.load(fh)
-        if not os.path.exists(os.path.join(WORKDIR, f"answers-{meta['id']}.jsonl")):
-            done.update(meta["qids"])           # still pending: do not send twice
-    todo = [f for f in load_films() if f["qid"] not in done and f["text"]][:limit]
-    c = pilot.client(envfile)
-    for i in range(0, len(todo), BATCH_SIZE):
-        chunk = todo[i:i + BATCH_SIZE]
+    ids = []
+    for i in range(0, len(films), BATCH_SIZE):
+        chunk = films[i:i + BATCH_SIZE]
         requests = [Request(custom_id=f["qid"], params=MessageCreateParamsNonStreaming(
             model=MODEL["id"], max_tokens=MODEL["max_tokens"], system=pilot.SYSTEM,
             output_config={"effort": MODEL["effort"], "format": {"type": "json_schema", "schema": pilot.SCHEMA}},
@@ -126,6 +154,45 @@ def submit(envfile, limit=None):
         with open(os.path.join(WORKDIR, f"batch-{batch.id}.json"), "w") as fh:
             json.dump({"id": batch.id, "qids": [f["qid"] for f in chunk]}, fh)
         print(f"batch {batch.id} created, {len(chunk)} films", flush=True)
+        ids.append(batch.id)
+    return ids
+
+
+def batch_results(c, batch_id):
+    """Wait for the batch to end, then yield one record per request."""
+    while True:
+        batch = c.messages.batches.retrieve(batch_id)
+        if batch.processing_status == "ended":
+            break
+        print(f"{batch_id}: {batch.request_counts.processing} still processing", flush=True)
+        time.sleep(60)
+    for result in c.messages.batches.results(batch_id):
+        rec = {"qid": result.custom_id, "status": result.result.type}
+        if result.result.type == "succeeded":
+            msg = result.result.message
+            rec.update(stop_reason=msg.stop_reason, input_tokens=msg.usage.input_tokens,
+                       output_tokens=msg.usage.output_tokens)
+            text = next((b.text for b in msg.content if b.type == "text"), "")
+            try:
+                rec["answer"] = json.loads(text)
+            except ValueError:
+                rec["raw"] = text
+        yield rec
+
+
+def cost(tin, tout):
+    return (tin * MODEL["price"][0] + tout * MODEL["price"][1]) / 1e6 / 2
+
+
+def submit(envfile, limit=None):
+    done = set(load_answers())
+    for path in batch_files():
+        with open(path) as fh:
+            meta = json.load(fh)
+        if not os.path.exists(os.path.join(WORKDIR, f"answers-{meta['id']}.jsonl")):
+            done.update(meta["qids"])           # still pending: do not send twice
+    todo = [f for f in load_films() if f["qid"] not in done and f["text"]][:limit]
+    create_batches(pilot.client(envfile), todo)
     print(f"{len(todo)} films submitted, {len(done)} already answered or pending")
 
 
@@ -138,24 +205,8 @@ def fetch(envfile):
             batch_id = json.load(fh)["id"]
         out_path = os.path.join(WORKDIR, f"answers-{batch_id}.jsonl")
         if not os.path.exists(out_path):
-            while True:
-                batch = c.messages.batches.retrieve(batch_id)
-                if batch.processing_status == "ended":
-                    break
-                print(f"{batch_id}: {batch.request_counts.processing} still processing", flush=True)
-                time.sleep(60)
             with open(out_path + ".tmp", "w", encoding="utf-8") as out:
-                for result in c.messages.batches.results(batch_id):
-                    rec = {"qid": result.custom_id, "status": result.result.type}
-                    if result.result.type == "succeeded":
-                        msg = result.result.message
-                        rec.update(stop_reason=msg.stop_reason, input_tokens=msg.usage.input_tokens,
-                                   output_tokens=msg.usage.output_tokens)
-                        text = next((b.text for b in msg.content if b.type == "text"), "")
-                        try:
-                            rec["answer"] = json.loads(text)
-                        except ValueError:
-                            rec["raw"] = text
+                for rec in batch_results(c, batch_id):
                     out.write(json.dumps(rec, ensure_ascii=False) + "\n")
             os.replace(out_path + ".tmp", out_path)
         with open(out_path, encoding="utf-8") as fh:
@@ -163,8 +214,32 @@ def fetch(envfile):
                 total["usable" if "answer" in rec else rec.get("stop_reason") or rec["status"]] += 1
                 tin += rec.get("input_tokens", 0)
                 tout += rec.get("output_tokens", 0)
-    cost = (tin * MODEL["price"][0] + tout * MODEL["price"][1]) / 1e6 / 2
-    print(f"{dict(total)}; {tin:,} tokens in, {tout:,} out; batch cost ${cost:.2f}")
+    print(f"{dict(total)}; {tin:,} tokens in, {tout:,} out; batch cost ${cost(tin, tout):.2f}")
+
+
+def small(value, top):
+    return value if isinstance(value, int) and 0 <= value <= top else None
+
+
+def checked(text, answer):
+    """What is stored for a film: (labels kept by code, critics scale or None, labels dropped,
+    the four scores). A label is dropped when its quote is not in the text, when it repeats a
+    code, or when it is a second verdict of the critics scale (the first one given is kept)."""
+    norm_text = pilot.norm(text)
+    kept, scale, dropped = {}, None, 0
+    for lab in answer.get("labels", []):
+        code = lab["code"]
+        if code in DROPPED_CODES or code in kept or not lab["quote"] or pilot.norm(lab["quote"]) not in norm_text \
+                or (code in SCALE and scale is not None):
+            dropped += 1
+            continue
+        if code in SCALE:
+            scale = SCALE[code]
+        kept[code] = lab
+    cs = answer.get("cinemascore")
+    scores = (small(answer.get("rotten_tomatoes_pct"), 100), small(answer.get("rotten_tomatoes_reviews"), 100000),
+              small(answer.get("metacritic_score"), 100), cs if cs in pilot.CINEMASCORE else None)
+    return kept, scale, dropped, scores
 
 
 def q(value):
@@ -176,8 +251,14 @@ def q(value):
     return "'" + str(value).replace("\\", "\\\\").replace("'", "''") + "'"
 
 
-def small(value, top):
-    return value if isinstance(value, int) and 0 <= value <= top else None
+FINISH_SQL = [
+    "UPDATE T_WC_T2S_MOVIE_RECEPTION r JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = r.ID_WIKIDATA "
+    "SET r.ID_MOVIE = m.ID_MOVIE WHERE r.ID_MOVIE IS NULL",
+    "UPDATE T_WC_T2S_MOVIE_RECEPTION_LABEL l JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = l.ID_WIKIDATA "
+    "SET l.ID_MOVIE = m.ID_MOVIE WHERE l.ID_MOVIE IS NULL",
+    "UPDATE T_WC_T2S_RECEPTION_LABEL d SET d.MOVIE_COUNT = (SELECT COUNT(*) FROM T_WC_T2S_MOVIE_RECEPTION_LABEL l "
+    "WHERE l.ID_RECEPTION_LABEL = d.ID_RECEPTION_LABEL AND l.ID_MOVIE IS NOT NULL), d.TIM_UPDATED = NOW()",
+]
 
 
 def sql(out_path):
@@ -185,27 +266,16 @@ def sql(out_path):
     answers = load_answers()
     runs, labels, counts, dropped = [], [], Counter(), 0
     for qid, rec in sorted(answers.items(), key=lambda kv: int(kv[0][1:])):
-        film, ans = films.get(qid), rec["answer"]
+        film = films.get(qid)
         if not film:
             continue
-        text = pilot.norm(film["text"])
-        kept, scale = {}, None
-        for lab in ans.get("labels", []):
-            code = lab["code"]
-            if code in DROPPED_CODES or code in kept or not lab["quote"] or pilot.norm(lab["quote"]) not in text \
-                    or (code in SCALE and scale is not None):
-                dropped += 1
-                continue
-            if code in SCALE:
-                scale = SCALE[code]
-            kept[code] = lab
+        kept, scale, d, scores = checked(film["text"], rec["answer"])
+        dropped += d
         for code, lab in kept.items():
             counts[code] += 1
             labels.append(f"({q(qid)}, @{code}, {q(lab['detail'][:500] or None)}, {q(lab['quote'])}, {q(LANG)}, 0, CURDATE(), NOW())")
-        cs = ans.get("cinemascore")
-        runs.append(f"({q(qid)}, {q(LANG)}, {q(film['hash'])}, {q(MODEL['id'])}, {q(PROMPT_VERSION)}, NOW(), {len(kept)}, "
-                    f"{q(scale)}, {q(small(ans.get('rotten_tomatoes_pct'), 100))}, {q(small(ans.get('rotten_tomatoes_reviews'), 100000))}, "
-                    f"{q(small(ans.get('metacritic_score'), 100))}, {q(cs if cs in pilot.CINEMASCORE else None)}, 0, CURDATE(), NOW())")
+        runs.append(f"({q(qid)}, {q(LANG)}, {q(text_hash(film['text']))}, {q(MODEL['id'])}, {q(PROMPT_VERSION)}, NOW(), {len(kept)}, "
+                    f"{q(scale)}, {', '.join(q(s) for s in scores)}, 0, CURDATE(), NOW())")
     codes = [c for c in pilot.LABELS if c not in DROPPED_CODES]
     with open(out_path, "w", encoding="utf-8", newline="\n") as out:
         out.write(f"""-- Critical reception labels: load of the run of {MODEL['id']} (prompt {PROMPT_VERSION}) over
@@ -215,6 +285,12 @@ def sql(out_path):
 -- films, then fills ID_MOVIE and the film count of each label. To be run by Philippe.
 
 SET NAMES utf8mb4;
+
+-- The hash is taken over the text really sent to the model (lead without infobox, reception
+-- sections without link targets), not over the raw sections as the migration first said.
+ALTER TABLE T_WC_T2S_MOVIE_RECEPTION MODIFY `TEXT_HASH` char(64) DEFAULT NULL
+  COMMENT 'SHA-256 of the exact text sent to the model (reception_labels.py build_text); a film is read again when it changes';
+
 """)
         for code in codes:
             out.write(f"SET @{code} = (SELECT ID_RECEPTION_LABEL FROM T_WC_T2S_RECEPTION_LABEL WHERE LABEL_CODE = '{code}');\n")
@@ -234,10 +310,7 @@ DELETE r FROM T_WC_T2S_MOVIE_RECEPTION r JOIN TMP_RECEPTION_QID t ON t.ID_WIKIDA
         for i in range(0, len(labels), 500):
             out.write("INSERT INTO T_WC_T2S_MOVIE_RECEPTION_LABEL (ID_WIKIDATA, ID_RECEPTION_LABEL, DETAIL, EVIDENCE, LANG, DELETED, DAT_CREAT, TIM_UPDATED) VALUES\n"
                       + ",\n".join(labels[i:i + 500]) + ";\n")
-        out.write("""
-UPDATE T_WC_T2S_MOVIE_RECEPTION r JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = r.ID_WIKIDATA SET r.ID_MOVIE = m.ID_MOVIE WHERE r.ID_MOVIE IS NULL;
-UPDATE T_WC_T2S_MOVIE_RECEPTION_LABEL l JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = l.ID_WIKIDATA SET l.ID_MOVIE = m.ID_MOVIE WHERE l.ID_MOVIE IS NULL;
-UPDATE T_WC_T2S_RECEPTION_LABEL d SET d.MOVIE_COUNT = (SELECT COUNT(*) FROM T_WC_T2S_MOVIE_RECEPTION_LABEL l WHERE l.ID_RECEPTION_LABEL = d.ID_RECEPTION_LABEL AND l.ID_MOVIE IS NOT NULL), d.TIM_UPDATED = NOW();
+        out.write("\n" + ";\n".join(FINISH_SQL) + """;
 
 SELECT COUNT(*) AS FILMS_READ, SUM(ID_MOVIE IS NOT NULL) AS WITH_ID_MOVIE, SUM(LABEL_COUNT > 0) AS WITH_A_LABEL, SUM(CRITICS_SCALE IS NOT NULL) AS WITH_CRITICS_VERDICT,
        SUM(ROTTEN_TOMATOES_PCT IS NOT NULL) AS WITH_ROTTEN_TOMATOES, SUM(METACRITIC_SCORE IS NOT NULL) AS WITH_METACRITIC, SUM(CINEMASCORE IS NOT NULL) AS WITH_CINEMASCORE
@@ -249,13 +322,152 @@ SELECT d.LABEL_CODE, d.MOVIE_COUNT, COUNT(l.ID_ROW) AS PAGES FROM T_WC_T2S_RECEP
         print(f"  {code:20} {counts[code]}")
 
 
+# --- auto: with the database, on the VPS --------------------------------------------------
+
+def db_films(cursor):
+    """Yield (qid, text sent) for every English movie page that has a reception, box office or
+    legacy section. Walks the (ID_WIKIDATA, LANG, DISPLAY_ORDER) key by two-character Qid prefix,
+    like the extraction query, and joins the sections the same way (14,000 characters per
+    section, 60,000 per film)."""
+    for prefix in range(10, 100):
+        cursor.execute(
+            "SELECT ID_WIKIDATA, DISPLAY_ORDER, TITLE, LEFT(COALESCE(CONTENT_MD, CONTENT, ''), 14000) AS C "
+            "FROM T_WC_WIKIPEDIA_PAGE_LANG_SECTION FORCE INDEX (UQ_ID_WIKIDATA_LANG_DISPLAY_ORDER) "
+            "WHERE ID_WIKIDATA LIKE %s AND LANG = %s AND ITEM_TYPE = 'movie' "
+            "ORDER BY ID_WIKIDATA, DISPLAY_ORDER", (f"Q{prefix}%", LANG))
+        current, parts, qualifies = None, [], False
+
+        def flush():
+            if current and qualifies:
+                return current, build_text("\n\n".join(parts)[:60000])
+            return None
+
+        for row in cursor.fetchall():
+            if row["ID_WIKIDATA"] != current:
+                film = flush()
+                if film:
+                    yield film
+                current, parts, qualifies = row["ID_WIKIDATA"], [], False
+            title, lead = row["TITLE"] or "", row["DISPLAY_ORDER"] == 1
+            if lead or SENT.search(title):
+                parts.append(f"## {title}\n{row['C']}")
+                qualifies = qualifies or (not lead and bool(QUALIFIES.search(title)))
+        film = flush()
+        if film:
+            yield film
+
+
+def delete_film(cursor, qid):
+    cursor.execute("DELETE FROM T_WC_T2S_MOVIE_RECEPTION_LABEL WHERE ID_WIKIDATA = %s", (qid,))
+    cursor.execute("DELETE FROM T_WC_T2S_MOVIE_RECEPTION WHERE ID_WIKIDATA = %s AND LANG = %s", (qid, LANG))
+
+
+def write_film(cursor, label_ids, qid, text, answer):
+    """Replace the film's rows by what this answer gives. Returns the number of labels dropped."""
+    kept, scale, dropped, scores = checked(text, answer)
+    delete_film(cursor, qid)
+    cursor.execute(
+        "INSERT INTO T_WC_T2S_MOVIE_RECEPTION (ID_WIKIDATA, LANG, TEXT_HASH, MODEL, PROMPT_VERSION, TIM_LABELED, LABEL_COUNT, "
+        "CRITICS_SCALE, ROTTEN_TOMATOES_PCT, ROTTEN_TOMATOES_REVIEWS, METACRITIC_SCORE, CINEMASCORE, DELETED, DAT_CREAT, TIM_UPDATED) "
+        "VALUES (%s, %s, %s, %s, %s, NOW(), %s, %s, %s, %s, %s, %s, 0, CURDATE(), NOW())",
+        (qid, LANG, text_hash(text), MODEL["id"], PROMPT_VERSION, len(kept), scale) + scores)
+    for code, lab in kept.items():
+        cursor.execute(
+            "INSERT INTO T_WC_T2S_MOVIE_RECEPTION_LABEL (ID_WIKIDATA, ID_RECEPTION_LABEL, DETAIL, EVIDENCE, LANG, DELETED, DAT_CREAT, TIM_UPDATED) "
+            "VALUES (%s, %s, %s, %s, %s, 0, CURDATE(), NOW())",
+            (qid, label_ids[code], lab["detail"][:500] or None, lab["quote"], LANG))
+    return dropped
+
+
+def auto(dry_run=False, force=False):
+    """Label the films whose text changed since they were last read, and write the tables.
+
+    Returns the number of films written. Never raises for a missing key or a refused run: the
+    snapshot ingest that calls it must end normally whatever happens here.
+    """
+    import citizenphil as cp
+    if not dry_run and not os.getenv("ANTHROPIC_API_KEY"):
+        print("reception labels: ANTHROPIC_API_KEY is not set, nothing done")
+        return 0
+    os.makedirs(WORKDIR, exist_ok=True)
+    cursor = cp.f_getconnection().cursor()
+    cursor.execute("SELECT LABEL_CODE, ID_RECEPTION_LABEL FROM T_WC_T2S_RECEPTION_LABEL")
+    label_ids = {r["LABEL_CODE"]: r["ID_RECEPTION_LABEL"] for r in cursor.fetchall()}
+    cursor.execute("SELECT ID_WIKIDATA, TEXT_HASH FROM T_WC_T2S_MOVIE_RECEPTION WHERE LANG = %s", (LANG,))
+    stored = {r["ID_WIKIDATA"]: r["TEXT_HASH"] for r in cursor.fetchall()}
+
+    # A run that died while its batches were processing left them paid for: collect those first.
+    pending = {}
+    if os.path.exists(PENDING) and not dry_run:
+        with open(PENDING, encoding="utf-8") as fh:
+            pending = json.load(fh)
+
+    seen, changed = set(), {}
+    for qid, text in db_films(cursor):
+        seen.add(qid)
+        if text and stored.get(qid) != text_hash(text):
+            changed[qid] = text
+    gone = sorted(set(stored) - seen)
+    print(f"reception labels: {len(seen)} films with a reception section, {len(stored)} already read, "
+          f"{len(changed)} new or changed, {len(gone)} without such a section any more")
+    if dry_run:
+        return 0
+    if not force and (len(changed) > AUTO_MAX_CHANGED or len(gone) > AUTO_MAX_GONE):
+        print(f"reception labels: refused, above {AUTO_MAX_CHANGED} films to read or {AUTO_MAX_GONE} to clear; "
+              "check with `python reception_labels.py auto --dry-run`, then run `auto --force`")
+        return 0
+    for qid in gone:
+        delete_film(cursor, qid)
+    cp.connectioncp.commit()
+
+    c = pilot.client(None)
+    texts = dict(pending.get("texts", {}))
+    batch_ids = list(pending.get("batches", []))
+    todo = [{"qid": qid, "text": text} for qid, text in changed.items() if qid not in texts]
+    if todo:
+        # Written before the batches are created and again after: a crash in between loses at
+        # most the batches of this call, never the record of earlier ones.
+        texts.update({f["qid"]: f["text"] for f in todo})
+        batch_ids += create_batches(c, todo)
+        with open(PENDING, "w", encoding="utf-8") as fh:
+            json.dump({"batches": batch_ids, "texts": texts}, fh, ensure_ascii=False)
+
+    written = dropped = tin = tout = 0
+    failed = Counter()
+    for batch_id in batch_ids:
+        for rec in batch_results(c, batch_id):
+            tin += rec.get("input_tokens", 0)
+            tout += rec.get("output_tokens", 0)
+            text = texts.get(rec["qid"])
+            # A film edited again while its batch ran keeps its old rows: its hash still differs,
+            # the next run reads it.
+            if "answer" not in rec or text is None or changed.get(rec["qid"], text) != text:
+                failed[rec.get("stop_reason") or rec["status"]] += 1
+                continue
+            dropped += write_film(cursor, label_ids, rec["qid"], text, rec["answer"])
+            written += 1
+            if written % 500 == 0:
+                cp.connectioncp.commit()
+        cp.connectioncp.commit()
+    for statement in FINISH_SQL:
+        cursor.execute(statement)
+    cp.connectioncp.commit()
+    if os.path.exists(PENDING):
+        os.remove(PENDING)
+    print(f"reception labels: {written} films written, {len(gone)} cleared, {dropped} labels dropped by the quote check, "
+          f"not written {dict(failed)}; {tin:,} tokens in, {tout:,} out, ${cost(tin, tout):.2f}")
+    return written
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("command", choices=["parse", "submit", "fetch", "sql"])
+    ap.add_argument("command", choices=["parse", "submit", "fetch", "sql", "auto"])
     ap.add_argument("arg", nargs="?", help="result file for parse, output file for sql")
     ap.add_argument("--limit", type=int, help="submit at most this many films")
+    ap.add_argument("--dry-run", action="store_true", help="auto: count the films to read, send and write nothing")
+    ap.add_argument("--force", action="store_true", help="auto: go above the limits on films to read or to clear")
     ap.add_argument("--env", default=os.path.join("..", "fastapi-text2sql", ".env"),
-                    help="file holding ANTHROPIC_API_KEY when the environment does not")
+                    help="file holding ANTHROPIC_API_KEY when the environment does not (not used by auto)")
     args = ap.parse_args()
     if args.command == "parse":
         parse(args.arg)
@@ -263,5 +475,7 @@ if __name__ == "__main__":
         submit(args.env, args.limit)
     elif args.command == "fetch":
         fetch(args.env)
+    elif args.command == "auto":
+        auto(args.dry_run, args.force)
     else:
         sql(args.arg or os.path.join("doc", "sql", "load-reception-labels.sql"))

@@ -581,6 +581,16 @@ def run_auto(args, wme, targets, ctx):
                "snapshot ingest progress")
     else:
         sv_set("status", "idle" if complete else "incomplete, resumes at the next check", "snapshot ingest progress")
+    if complete and "en" in AUTO_LANGS:
+        # Critical reception labels: read again the English movie pages whose lead or reception
+        # sections changed with this snapshot (hash of the text sent to the model), and only
+        # those. It calls a paid API and waits for its batches, so it runs last, and whatever
+        # happens in it the ingest itself is done: no exception may leave this function.
+        try:
+            import reception_labels
+            reception_labels.auto()
+        except Exception as exc:
+            print(f"reception labels: failed, the ingest is not affected ({type(exc).__name__}: {exc})")
     return complete
 
 
