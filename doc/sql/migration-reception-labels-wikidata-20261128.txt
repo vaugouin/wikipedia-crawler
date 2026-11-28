@@ -1,0 +1,22 @@
+-- migration-reception-labels-wikidata.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-11-28 16:42:56 +0100
+--
++-------------------+-------------+---------------------+----------+---------------+------------+
+| LABEL_CODE        | ID_WIKIDATA | WIKIPEDIA_PAGES     | SECTIONS | V2_STATEMENTS | IN_ITEM_V1 |
++-------------------+-------------+---------------------+----------+---------------+------------+
+| critics_panned    | NULL        | NULL                |        0 |             0 |          0 |
+| critics_negative  | NULL        | NULL                |        0 |             0 |          0 |
+| critics_mixed     | NULL        | NULL                |        0 |             0 |          0 |
+| critics_positive  | NULL        | NULL                |        0 |             0 |          0 |
+| critics_acclaimed | NULL        | NULL                |        0 |             0 |          0 |
+| critics_polarized | NULL        | NULL                |        0 |             0 |          0 |
+| box_office_hit    | Q505119     | en:item:1 fr:item:1 |       12 |             3 |          2 |
+| box_office_bomb   | Q2165644    | NULL                |        0 |             0 |          0 |
+| box_office_record | Q392108     | en:item:1 fr:item:1 |       19 |             1 |          2 |
+| cult              | Q219557     | en:item:1 fr:item:1 |       24 |             2 |          2 |
+| notoriously_bad   | Q137399966  | NULL                |        0 |             0 |          0 |
+| reappraised       | NULL        | NULL                |        0 |             0 |          0 |
+| controversial     | Q1255828    | en:item:1 fr:item:1 |       11 |             4 |          2 |
+| banned            | Q376479     | en:item:1           |       98 |             1 |          1 |
+| censored          | Q449150     | en:item:1 fr:item:1 |       30 |             1 |          2 |
++-------------------+-------------+---------------------+----------+---------------+------------+
