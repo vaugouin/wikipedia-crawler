@@ -1,0 +1,143 @@
+-- check-reception-labels.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-11-27 21:01:08 +0100
+--
++--------------------------------------------+-------+
+| TITLE                                      | PAGES |
++--------------------------------------------+-------+
+| Reception                                  | 42683 |
+| Release                                    | 31098 |
+| Reception - Critical response              | 10765 |
+| Reception - Box office                     |  9540 |
+| Awards                                     |  7395 |
+| Critical reception                         |  6095 |
+| Reception - Accolades                      |  5879 |
+| Accolades                                  |  5675 |
+| Release - Home Media                       |  5288 |
+| Awards and nominations                     |  3468 |
+| Release and reception                      |  2806 |
+| Legacy                                     |  2646 |
+| Reception - Critical reception             |  2472 |
+| Box office                                 |  2141 |
+| Release - Theatrical                       |  1951 |
+| Release - Box office                       |  1507 |
+| Critical response                          |  1346 |
+| Release - Critical reception               |  1160 |
+| Reception - Awards                         |  1085 |
+| Reception - Awards and nominations         |  1046 |
+| Release - Critical response                |   928 |
+| Reception - Critical                       |   767 |
+| Release - Marketing                        |   767 |
+| Controversy                                |   611 |
+| Production and release                     |   587 |
+| Reviews                                    |   485 |
+| Release - Accolades                        |   422 |
+| Reception and legacy                       |   412 |
+| Release - Reception                        |   396 |
+| Censorship                                 |   391 |
+| Releases                                   |   317 |
+| DVD release                                |   312 |
+| Marketing and release                      |   269 |
+| Release - Distribution                     |   260 |
+| Reception - Home media                     |   239 |
+| Release and reception - Critical response  |   223 |
+| Awards and honors                          |   218 |
+| Reception - Legacy                         |   197 |
+| Controversies                              |   187 |
+| Impact                                     |   169 |
+| Release and reception - Box office         |   162 |
+| Release - Theatrical release               |   146 |
+| Release - Home video                       |   134 |
+| Reception - Reviews                        |   130 |
+| Reception - Top ten lists                  |   125 |
+| Response                                   |   124 |
+| Reception - Release                        |   123 |
+| Reception - Critical reaction              |   123 |
+| Release and reception - Accolades          |   121 |
+| Criticism                                  |   117 |
+| Reception - Box-office                     |   115 |
+| Reception - Ratings                        |   108 |
+| Reception - Year-end lists                 |   108 |
+| Re-release                                 |   103 |
+| Release history                            |   102 |
+| Release - Television                       |   101 |
+| Reception - Viewership                     |    98 |
+| Reception - Controversy                    |    97 |
+| Review                                     |    96 |
+| Production - Release                       |    95 |
+| Release - Censorship                       |    93 |
+| Critical appraisal                         |    93 |
+| Release and reception - Critical reception |    92 |
+| Reception - Audience viewership            |    90 |
+| Production and reception                   |    86 |
+| Release - Awards                           |    85 |
+| Festivals and awards                       |    85 |
+| Awards and recognition                     |    81 |
+| Critical reaction                          |    79 |
+| Award nominations                          |    78 |
+| Release - Theatrical run                   |    76 |
+| Release and reception - Home media         |    76 |
+| Award                                      |    75 |
+| Awards and Accolades                       |    73 |
+| Reception - Awards and honors              |    71 |
+| Soundtrack - Reception                     |    71 |
+| Box office - Overseas                      |    71 |
+| Critical reception - Accolades             |    68 |
+| Release - Promotion                        |    66 |
+| Release - Streaming                        |    65 |
++--------------------------------------------+-------+
++-----------------------------+-------+----------+-------------------+-------------------+----------+
+| FAMILY                      | PAGES | SECTIONS | AVG_SECTION_BYTES | MAX_SECTION_BYTES | TOTAL_MB |
++-----------------------------+-------+----------+-------------------+-------------------+----------+
+| 1 reception                 | 73047 |    87228 |              1205 |             38362 |      100 |
+| 2 box office                | 13875 |    14039 |               584 |             18456 |        8 |
+| 3 legacy                    |  3373 |     4119 |              1136 |             29510 |        4 |
+| 4 accolades                 | 18888 |    19582 |               950 |             38100 |       18 |
+| 5 controversy or censorship |  1877 |     2144 |              1082 |             15508 |        2 |
++-----------------------------+-------+----------+-------------------+-------------------+----------+
++-------+----------------+----------------+-----------------+----------+
+| PAGES | AVG_PAGE_BYTES | PAGES_OVER_8KB | PAGES_OVER_20KB | TOTAL_MB |
++-------+----------------+----------------+-----------------+----------+
+| 75529 |           1563 |           1803 |             145 |      113 |
++-------+----------------+----------------+-----------------+----------+
++-------+---------+------------------+---------------+------------------+--------+-----------+--------------------+--------------------+------------------+-------------+-------------+------+----------------+-------------+-------------+-------------+-------------------+------------+-----------+-------------+----------+-------------+-----------------+------------------------+------------------+--------------------+-----------------------+-----------------+------------+-------------+--------+
+| PAGES | ACCLAIM | POSITIVE_REVIEWS | MIXED_REVIEWS | NEGATIVE_REVIEWS | PANNED | POLARIZED | BOX_OFFICE_FAILURE | BOX_OFFICE_SUCCESS | HIGHEST_GROSSING | SLEEPER_HIT | BLOCKBUSTER | CULT | GREATEST_FILMS | WORST_FILMS | MASTERPIECE | REAPPRAISED | AHEAD_OF_ITS_TIME | UNDERRATED | OVERRATED | INFLUENTIAL | LANDMARK | CONTROVERSY | BANNED_CENSORED | NATIONAL_FILM_REGISTRY | STANDING_OVATION | AT_RELEASE_WORDING | RETROSPECTIVE_WORDING | ROTTEN_TOMATOES | METACRITIC | CINEMASCORE | RAZZIE |
++-------+---------+------------------+---------------+------------------+--------+-----------+--------------------+--------------------+------------------+-------------+-------------+------+----------------+-------------+-------------+-------------+-------------------+------------+-----------+-------------+----------+-------------+-----------------+------------------------+------------------+--------------------+-----------------------+-----------------+------------+-------------+--------+
+| 75529 |    2435 |             7310 |          3763 |             2764 |   1682 |       275 |               1145 |               2106 |             2801 |          87 |         987 | 1203 |            491 |         627 |        1275 |        1109 |                92 |        548 |        43 |         772 |      556 |         969 |            1121 |                    412 |              159 |               3334 |                  1597 |           25228 |      14523 |        4243 |    767 |
++-------+---------+------------------+---------------+------------------+--------+-----------+--------------------+--------------------+------------------+-------------+-------------+------+----------------+-------------+-------------+-------------+-------------------+------------+-----------+-------------+----------+-------------+-----------------+------------------------+------------------+--------------------+-----------------------+-----------------+------------+-------------+--------+
++--------+---------+------------------+---------------+--------------------+--------------------+--------------------+------------------+------+----------------+-------------+-------------+------------------------+----------------+
+| LEADS  | ACCLAIM | POSITIVE_REVIEWS | MIXED_REVIEWS | NEGATIVE_OR_PANNED | BOX_OFFICE_FAILURE | BOX_OFFICE_SUCCESS | HIGHEST_GROSSING | CULT | GREATEST_FILMS | WORST_FILMS | CONTROVERSY | NATIONAL_FILM_REGISTRY | AVG_LEAD_BYTES |
++--------+---------+------------------+---------------+--------------------+--------------------+--------------------+------------------+------+----------------+-------------+-------------+------------------------+----------------+
+| 162438 |    1712 |             4819 |          4166 |               2740 |               1635 |               3505 |             2379 | 1441 |            303 |         134 |        1048 |                    760 |           1344 |
++--------+---------+------------------+---------------+--------------------+--------------------+--------------------+------------------+------+----------------+-------------+-------------+------------------------+----------------+
++----------+--------+
+| TITLE    | PAGES  |
++----------+--------+
+| Intro    | 162437 |
+| See also |      1 |
++----------+--------+
++-------------+-------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| ID_WIKIDATA | TITLE                         | EXCERPT                                                                                                                                                                                                                                                                                                                                                                                                              |
++-------------+-------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Q1305485    | Reception - Critical response | aphazard and erratic, involving only in fits and starts, *Hero*'s core is nevertheless so shrewdly and gleefully cynical about public heroism and the cult of celebrity it is impossible not to be at least sporadically amused and entertained."
+
+[Roger Ebert](Roger_Ebert) of the *[Chicago Sun-Times](Chicago_Sun-Times)* noted, "It has all the ingredients for a terrific entertainment, but it lingers ov     |
+| Q3213459    | Reception                     | ed together, with plotholes that are insulting rather than annoying. It defies even its own twisted internal logic which, trust me, is seriously difficult if you see how much leeway Rollin allows himself. Add to that a grating amateurism which keeps popping up in the oddest places, like with the wooden acting and the prop use" — Ard Vijn, January 2008
+
+"...a mad [fever dream](Fever_dream) as lyser     |
+| Q972562     | Reception - Box office        | lm performed poorly during its theatrical run. In 2020, Timo Tjahjanto commented that while the film received positive reviews and has since gained a cult following, it did not perform well financially. Overall, it grossed $190,363.                                                                                                                                                                             |
+| Q17601375   | Reception                     | nd concluded, "*Fires on the Plain* is not a masterpiece, but the extremity in the presentation of the anti-war message definitely sets it apart as a cult spectacle that fans of the genre will definitely appreciate." In less positive reviews, Peter Debruge of *Variety* felt that the movie was more of a [horror film](Japanese_horror) to a degree that compromised its anti-war message and its realism     |
+| Q104843501  | Critical reception            | llywood Reporter](The_Hollywood_Reporter)* said that Iggy Pop “oozes craggy charisma in his first starring role” and that his "casting should give it cult appeal in theaters", but described the film as "more self-conscious homage to vintage film noir than a fully rounded addition to the genre", and criticised director Tobias for requiring Barnfield to appear nude in several scenes, commenting that     |
+| Q3611746    | Reception                     | e film to the earlier movie, *[Trancers](Trancers)*, describing Zone Troopers as a "witty, irreverent, time-travelling adventure [that] also deserves cult classic status."                                                                                                                                                                                                                                          |
++-------------+-------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
++-------------+------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| ID_WIKIDATA | TITLE                  | EXCERPT                                                                                                                                                                                                                                                                                                                                                                                                           |
++-------------+------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Q584690     | Reception - Box office | Unlike the [first film](The_Whole_Nine_Yards_(film)), which was a commercial success, *The Whole Ten Yards* was a [box office bomb](Box-office_bomb), bringing in only $16.3 million in North America and $9.8 million internationally. With a worldwide total of $26.2 million, less than a quarter the gross of the original, the film did not recoup its $40 million budget.                                   |
+| Q1146570    | Reception - Box office | 86, Huyck and Katz stated that the film's ending left it open for a [sequel](Sequel), which they seemed interested in making. However, after the film bombed, talks of a sequel ceased. Following the box office failure, Huyck and Katz left for Hawaii and refused to read any reviews.                                                                                                                         |
+| Q168862     | Reception - Box office | $19,393,557 there and $14,033,031 in other countries, for a worldwide total of $33,426,588. Based on a $55 million budget, the film was a [box office bomb](Box_office_bomb).                                                                                                                                                                                                                                     |
+| Q2728631    | Reception - Box office | Although the film was a [box office disappointment](Box_office_bomb) in both the United States and Britain, it turned out to be a hit in Japan (making a reported £2 million) as well as in some [Latin American](Latin_American) countries such as [Mexico](Mexico), [Argentina](Argentina) and [Chile](Chile), and a modest hit in [South Africa](South_Africa).
+
+By May 1971 John Daly of Hemdale claimed the  |
+| Q3575602    | Reception - Box office | owest openings for a DreamWorks release and the worst 2013 debut for a wide release in the [United States](United_States). The film was a [box office bomb](Box_office_bomb) in the United States, though according to Disney distribution chief Dave Hollis, the film performed best in major North American cities.                                                                                             |
+| Q24940238   | Reception - Box office | The film was a [box office failure](Box-office_bomb), managing to gross only $7 million against a budget of $10 million.                                                                                                                                                                                                                                                                                          |
++-------------+------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
