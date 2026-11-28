@@ -55,6 +55,7 @@ CONTENT_CONFIG = {
     "nomination":        {"id": 216, "imagetable": "T_WC_WIKIDATA_ITEM_V1",      "imagecolumn": "WIKIPEDIA_IMAGE_PATH",   "sourcetable": "T_WC_T2S_NOMINATION",     "idcolumn": "ID_WIKIDATA"},
     "topic":             {"id": 217, "imagetable": "T_WC_WIKIDATA_ITEM_V1",      "imagecolumn": "WIKIPEDIA_IMAGE_PATH",   "sourcetable": "T_WC_T2S_TOPIC",          "idcolumn": "ID_WIKIDATA"},
     "technical":         {"id": 223, "imagetable": "T_WC_T2S_TECHNICAL",         "imagecolumn": "WIKIPEDIA_IMAGE_PATH",   "sourcetable": "T_WC_T2S_TECHNICAL",      "idcolumn": "ID_WIKIDATA"},
+    "reception":         {"id": 225, "imagetable": "T_WC_T2S_RECEPTION_LABEL",   "imagecolumn": "WIKIPEDIA_IMAGE_PATH",   "sourcetable": "T_WC_T2S_RECEPTION_LABEL", "idcolumn": "ID_WIKIDATA"},
     "character":         {"id": 218, "imagetable": "T_WC_WIKIDATA_CHARACTER_V1", "imagecolumn": "WIKIPEDIA_PROFILE_PATH", "sourcetable": "T_WC_TMDB_CHARACTER",     "idcolumn": "ID_CHARACTER"},
     "tmdbcollection":    {"id": 219, "imagetable": "",                           "imagecolumn": "",                       "sourcetable": "T_WC_TMDB_COLLECTION",    "idcolumn": "ID_COLLECTION"},
     "episode":           {"id": 220, "imagetable": "",                           "imagecolumn": "",                       "sourcetable": "T_WC_TMDB_EPISODE",       "idcolumn": "ID_EPISODE"},

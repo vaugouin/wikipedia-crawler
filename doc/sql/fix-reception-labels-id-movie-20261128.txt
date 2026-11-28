@@ -1,0 +1,27 @@
+-- fix-reception-labels-id-movie.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-11-28 13:26:50 +0100
+--
++------------+---------------+--------------+----------------------+----------------------+-----------------+------------------+
+| FILMS_READ | WITH_ID_MOVIE | WITH_A_LABEL | WITH_CRITICS_VERDICT | WITH_ROTTEN_TOMATOES | WITH_METACRITIC | WITH_CINEMASCORE |
++------------+---------------+--------------+----------------------+----------------------+-----------------+------------------+
+|      75529 |         75141 |        31591 |                24775 |                24957 |           14495 |             4240 |
++------------+---------------+--------------+----------------------+----------------------+-----------------+------------------+
++-------------------+-------------+-------+
+| LABEL_CODE        | MOVIE_COUNT | PAGES |
++-------------------+-------------+-------+
+| critics_panned    |        1029 |  1033 |
+| critics_negative  |        4052 |  4061 |
+| critics_mixed     |        7515 |  7538 |
+| critics_positive  |        9492 |  9564 |
+| critics_acclaimed |        2559 |  2579 |
+| critics_polarized |         426 |   428 |
+| box_office_hit    |        6883 |  6903 |
+| box_office_bomb   |        4086 |  4095 |
+| box_office_record |        2446 |  2454 |
+| cult              |        1692 |  1699 |
+| notoriously_bad   |         192 |   193 |
+| reappraised       |         802 |   805 |
+| controversial     |        2489 |  2510 |
+| banned            |         722 |   729 |
+| censored          |         737 |   737 |
++-------------------+-------------+-------+

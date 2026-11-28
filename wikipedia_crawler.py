@@ -43,6 +43,7 @@ from wikipedia_queries import (
     build_season_sql,
     build_serie_sql,
     build_sourcework_sql,
+    build_reception_sql,
     build_technical_sql,
     build_tmdb_collection_sql,
     build_topic_sql,
@@ -97,6 +98,7 @@ arrquickprocessids = [
     205,  # character   (2026-05-20; Wikidata-sourced)
     218,  # character   (2026-05-20; TMDB-sourced)
     223,  # technical   (2026-05-20; 28 rows)
+    225,  # reception   (added 2026-11-28; 8 rows)
     202,  # person      (2026-05-23)
     220,  # episode     (2026-05-24)
     222,  # season      (2026-05-24)
@@ -166,6 +168,7 @@ try:
             strnominationidold = cp.f_getservervariable("strwikipediacrawlernominationid",0)
             strtopicidold = cp.f_getservervariable("strwikipediacrawlertopicid",0)
             strtechnicalidold = cp.f_getservervariable("strwikipediacrawlertechnicalid",0)
+            strreceptionidold = cp.f_getservervariable("strwikipediacrawlerreceptionid",0)
             strcharacteridold = cp.f_getservervariable("strwikipediacrawlercharacterid",0)
             strtmdbcollectionidold = cp.f_getservervariable("strwikipediacrawlertmdbcollectionid",0)
             strepisodeidold = cp.f_getservervariable("strwikipediacrawlerepisodeid",0)
@@ -292,6 +295,14 @@ try:
                     "resumeid": strtechnicalidold,
                     "sqlbuilder": build_technical_sql,
                     "imagetable": "T_WC_T2S_TECHNICAL",
+                    "imagecolumn": "WIKIPEDIA_IMAGE_PATH",
+                },
+                {
+                    "id": 225,
+                    "content": "reception",
+                    "resumeid": strreceptionidold,
+                    "sqlbuilder": build_reception_sql,
+                    "imagetable": "T_WC_T2S_RECEPTION_LABEL",
                     "imagecolumn": "WIKIPEDIA_IMAGE_PATH",
                 },
                 {

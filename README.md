@@ -25,6 +25,7 @@ The table below lists every entity family processed by `wikipedia_crawler.py`, i
 | 216 | `nomination`        | `T_WC_T2S_NOMINATION`       | `T_WC_WIKIDATA_ITEM_V1.WIKIPEDIA_IMAGE_PATH`             |
 | 217 | `topic`             | `T_WC_T2S_TOPIC`            | `T_WC_WIKIDATA_ITEM_V1.WIKIPEDIA_IMAGE_PATH`             |
 | 223 | `technical`         | `T_WC_T2S_TECHNICAL`        | `T_WC_T2S_TECHNICAL.WIKIPEDIA_IMAGE_PATH`                |
+| 225 | `reception`         | `T_WC_T2S_RECEPTION_LABEL`  | `T_WC_T2S_RECEPTION_LABEL.WIKIPEDIA_IMAGE_PATH`          |
 | 218 | `character`         | `T_WC_TMDB_CHARACTER`       | `T_WC_WIKIDATA_CHARACTER_V1.WIKIPEDIA_PROFILE_PATH`      |
 | 219 | `tmdbcollection`    | `T_WC_TMDB_COLLECTION`      | _(not yet configured)_                                   |
 | 220 | `episode`           | `T_WC_TMDB_EPISODE`         | _(planned: `T_WC_WIKIDATA_EPISODE_V1.WIKIPEDIA_POSTER_PATH` — see [Planned future work](#planned-future-work))_ |
@@ -340,6 +341,7 @@ The `other` family is split into multiple independent resumable processes:
 - `216` -> `nomination`
 - `217` -> `topic`
 - `223` -> `technical`
+- `225` -> `reception` (the critical reception labels linked to a Wikidata concept, 8 of 15)
 - `218` -> `character`
 - `219` -> `tmdbcollection`
 - `220` -> `episode`

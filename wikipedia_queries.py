@@ -487,6 +487,39 @@ def build_technical_sql(strresumeid):
     return strsql
 
 
+def build_reception_sql(strresumeid):
+    # The critical reception labels linked to a Wikidata concept (cult film, box-office bomb,
+    # film censorship...): 8 of the 15 labels, the others have no matching item. Same shape and
+    # exclusion chain as technical, which it follows.
+    strresumeid = normalize_resumeid(strresumeid)
+    strsql = ""
+    strsql += "SELECT DISTINCT ID_WIKIDATA AS id, ID_WIKIDATA FROM T_WC_T2S_RECEPTION_LABEL "
+    strsql += "WHERE ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> '' "
+    strsql = append_exclusion_tables(strsql, [
+        "T_WC_WIKIDATA_MOVIE_V1",
+        "T_WC_WIKIDATA_PERSON_V1",
+        "T_WC_WIKIDATA_ITEM_V1",
+        "T_WC_WIKIDATA_SERIE_V1",
+        "T_WC_WIKIDATA_CHARACTER_V1",
+    ])
+    strsql = append_exclusion_queries(strsql, [
+        "SELECT 'Q1204187' AS ID_WIKIDATA FROM DUAL",
+        "SELECT DISTINCT ID_WIKIDATA FROM T_WC_T2S_LIST WHERE ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> ''",
+        "SELECT DISTINCT ID_WIKIDATA FROM T_WC_T2S_MOVEMENT WHERE ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> ''",
+        "SELECT DISTINCT ID_WIKIDATA FROM T_WC_T2S_COLLECTION WHERE ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> ''",
+        "SELECT DISTINCT ID_WIKIDATA FROM T_WC_T2S_GROUP WHERE ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> ''",
+        "SELECT DISTINCT ID_WIKIDATA FROM T_WC_T2S_DEATH WHERE ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> ''",
+        "SELECT DISTINCT ID_WIKIDATA FROM T_WC_T2S_AWARD WHERE ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> ''",
+        "SELECT DISTINCT ID_WIKIDATA FROM T_WC_T2S_NOMINATION WHERE ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> ''",
+        "SELECT DISTINCT ID_WIKIDATA FROM T_WC_T2S_TOPIC WHERE ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> ''",
+        "SELECT DISTINCT ID_WIKIDATA FROM T_WC_T2S_TECHNICAL WHERE ID_WIKIDATA IS NOT NULL AND ID_WIKIDATA <> ''",
+    ])
+    if strresumeid != "":
+        strsql += "AND ID_WIKIDATA >= '" + strresumeid + "' "
+    strsql += "ORDER BY ID_WIKIDATA ASC "
+    return strsql
+
+
 # WIKIPEDIA-CRAWLER-023: the rows of T_WC_T2S_SOURCE_WORK (the "based on" sources,
 # Wikidata P144, built by process 73 of tmdb-movie-preprocess) that deserve a crawl.
 #
@@ -568,6 +601,7 @@ CONTENT_SQL_BUILDERS = {
     "nomination":        build_nomination_sql,
     "topic":             build_topic_sql,
     "technical":         build_technical_sql,
+    "reception":         build_reception_sql,
     "character":         build_character_sql,
     "tmdbcollection":    build_tmdb_collection_sql,
     "episode":           build_episode_sql,
