@@ -1,0 +1,17 @@
+-- check-reception-label-country-ambiguous.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-11-29 10:54:35 +0100
+--
++--------------------+-------------+---------------------------------------------+----------------------------------------------------------------------------------------------------------+
+| ID_RECEPTION_LABEL | ID_WIKIDATA | DETAIL                                      | EVIDENCE                                                                                                 |
++--------------------+-------------+---------------------------------------------+----------------------------------------------------------------------------------------------------------+
+|                 14 | Q1758622    | China, Georgia                              | The film was banned from the Chinese market, with the censor saying it violated Chinese national honor.  |
+|                 14 | Q3484941    | England                                     | when British censors banned its release in England                                                       |
+|                 14 | Q1058071    | Georgia                                     | where it was effectively banned from theatrical exhibition                                               |
+|                 14 | Q132853314  | Jerusalem                                   | The film has been banned in Jerusalem                                                                    |
+|                 14 | Q1212945    | Kelly Country                               | The film was banned in "Kelly Country"—regional centres such as Benalla and Wangaratta—in April 1907     |
+|                 14 | Q5266159    | Korea                                       | was banned by the Japanese authorities on the very next day of release                                   |
+|                 15 | Q5266159    | Korea                                       | was able to be screened after cuts                                                                       |
+|                 14 | Q33101484   | UAE, Punjab                                 | it was banned by UAE film censor board                                                                   |
+|                 14 | Q19866444   | within a 30-mile (48 km) radius of Portland | it was banned by local agencies from being screened within a 30-mile (48 km) radius of Portland          |
+|                 14 | Q470895     | Worcester                                   | the local board of Worcester banned the film as being "morally objectionable."                           |
++--------------------+-------------+---------------------------------------------+----------------------------------------------------------------------------------------------------------+

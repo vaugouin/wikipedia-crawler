@@ -83,6 +83,42 @@ NATIONAL = {
     "yugoslavia": "YU", "zimbabwe": "ZW",
 }
 
+# Every name this module knows for a country: NATIONAL above, then, once load_country_names()
+# has run, the English and French names and the | aliases of T_WC_COUNTRY, the reference that
+# tmdb-person-preprocess reads for places of birth (262 countries, 4,742 names on 2026-11-29).
+# NATIONAL wins on a conflict, because two of its choices differ from that table on purpose:
+# T_WC_COUNTRY files "east germany" under DE (a place of birth takes today's country) and
+# "burma" under the defunct BU, while a ban keeps East Germany apart (XG) and files Burma under
+# today's MM. Seven names of NATIONAL are not in the table (britain, mainland china, u.a.e.,
+# siam, nazi germany, francoist spain, soviet union outside armenia), checked with
+# doc/sql/check-country-names-for-reception.sql.
+COUNTRY_NAMES = dict(NATIONAL)
+
+
+def load_country_names(cursor):
+    """Add the names and aliases of T_WC_COUNTRY to COUNTRY_NAMES, NATIONAL keeping priority.
+
+    Current countries first, then the defunct ones (DELETED = 1), so a name shared by both
+    goes to the current country, as in tmdb-person-preprocess.
+    """
+    cursor.execute("SELECT COUNTRY_CODE, COUNTRY_NAME_EN, COUNTRY_NAME_FR, COUNTRY_ALIASES "
+                   "FROM T_WC_COUNTRY ORDER BY COALESCE(DELETED, 0), COUNTRY_CODE")
+    added = 0
+    for row in cursor.fetchall():
+        if not isinstance(row, dict):
+            row = dict(zip(("COUNTRY_CODE", "COUNTRY_NAME_EN", "COUNTRY_NAME_FR", "COUNTRY_ALIASES"), row))
+        code = (row["COUNTRY_CODE"] or "").strip().upper()
+        if not re.fullmatch(r"[A-Z]{2}", code) or code in SETNONCOUNTRYCODES:
+            continue
+        names = [row["COUNTRY_NAME_EN"], row["COUNTRY_NAME_FR"]] + (row["COUNTRY_ALIASES"] or "").split("|")
+        for name in names:
+            key = _key(name or "")
+            if key and key not in COUNTRY_NAMES:
+                COUNTRY_NAMES[key] = code
+                added += 1
+    return added
+
+
 LOCAL = {
     # United States
     "atlanta": "US", "boston": "US", "providence": "US", "california": "US", "chicago": "US",
@@ -91,7 +127,7 @@ LOCAL = {
     "dallas": "US", "texas": "US", "denver": "US", "maryland": "US", "massachusetts": "US",
     "memphis": "US", "tennessee": "US", "michigan": "US", "milwaukee": "US", "wisconsin": "US",
     "oklahoma": "US", "oklahoma county": "US", "pittsburgh": "US", "st. louis": "US",
-    "minneapolis": "US", "virginia": "US", "worcester, massachusetts": "US",
+    "minneapolis": "US", "virginia": "US", "worcester": "US", "georgia": "US",
     "within a 30-mile radius of portland": "US", "several american states": "US",
     "southern and new england us states": "US", "some us cities and states": "US",
     "several us cities and states": "US", "other american states": "US",
@@ -105,7 +141,7 @@ LOCAL = {
     # United Kingdom
     "birmingham": "GB", "cardiff": "GB", "kirklees": "GB", "north lanarkshire": "GB",
     "walsall": "GB", "westminster": "GB", "london": "GB", "tameside": "GB",
-    "dinefwr borough": "GB", "ceredigion": "GB", "northern ireland": "GB", "worcester": "GB",
+    "dinefwr borough": "GB", "ceredigion": "GB", "northern ireland": "GB",
     "some areas of britain": "GB",
     # India
     "assam": "IN", "bengal": "IN", "west bengal": "IN", "bombay": "IN", "bihar": "IN",
@@ -176,11 +212,11 @@ def _part(part):
     bare = _key(re.sub(r"\([^)]*\)", " ", part))
     inner = _key(paren.group(1)) if paren else ""
     for key in (bare, inner) if inner else (bare,):
-        if key in NATIONAL:
+        if key in COUNTRY_NAMES:
             # "United Kingdom (local councils)", "United States (Chicago)": a place inside
             local = key == bare and paren and (_LOCAL_HINT.search(paren.group(1))
-                                               or LOCAL.get(inner) == NATIONAL[key])
-            return [(NATIONAL[key], "local" if local else "national")], None
+                                               or LOCAL.get(inner) == COUNTRY_NAMES[key])
+            return [(COUNTRY_NAMES[key], "local" if local else "national")], None
         if key in LOCAL:
             return [(LOCAL[key], "local")], None
         if key in GROUPS:
@@ -242,22 +278,18 @@ def detail_to_countries(detail, use_llm=True):
 
     A country named next to a place inside it ("Chicago, United States", "Ontario, Canada")
     is the context of that place, not a second, national ban: local wins for that code.
-    "Georgia" is the US state when another part of the same DETAIL is in the United States,
-    the country otherwise; "Punjab" is the Pakistani province when Pakistan is named, the
-    Indian state otherwise; "Worcester, Massachusetts" is matched whole before the split.
+    "Georgia" is the US state and "Worcester" the Massachusetts city: the quoted sentences of
+    2026-11-29 (They Won't Forget, Klondike Annie, A Woman of Paris, all Hollywood films of
+    the 1920s and 1930s) say so, and the country Georgia was then part of the Soviet Union.
+    "Punjab" is the Pakistani province when Pakistan is named, the Indian state otherwise.
     """
     if not detail:
         return {}, []
-    text = detail
-    if "worcester, massachusetts" in text.lower():
-        text = re.sub(r"worcester, massachusetts", "Worcester Massachusetts", text, flags=re.I)
-    parts = _split(text)
+    parts = _split(detail)
     found, unknown, pending = [], [], []
     for part in parts:
         k = _key(part)
-        if k == "worcester massachusetts":
-            found.append(("US", "local"))
-        elif k in ("georgia", "punjab"):
+        if k == "punjab":
             pending.append(k)
         else:
             rows, miss = _part(part)
@@ -266,10 +298,7 @@ def detail_to_countries(detail, use_llm=True):
                 unknown.append(miss)
     codes = {c for c, _ in found}
     for k in pending:
-        if k == "georgia":
-            found.append(("US", "local") if "US" in codes else ("GE", "national"))
-        else:
-            found.append(("PK", "local") if "PK" in codes else ("IN", "local"))
+        found.append(("PK", "local") if "PK" in codes else ("IN", "local"))
     if unknown and use_llm:
         llm = _llm_countries(detail)
         if llm:
