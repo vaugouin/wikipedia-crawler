@@ -1,0 +1,333 @@
+-- check-reception-label-detail-countries.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-11-29 09:01:04 +0100
+--
++--------------------+-------------------+------------+------------------+-----------------+
+| ID_RECEPTION_LABEL | LABEL_CODE        | ROWS_TOTAL | ROWS_WITH_DETAIL | ROWS_WITH_MOVIE |
++--------------------+-------------------+------------+------------------+-----------------+
+|                  1 | critics_panned    |       1033 |               47 |            1029 |
+|                  2 | critics_negative  |       4061 |              216 |            4052 |
+|                  3 | critics_mixed     |       7538 |              297 |            7515 |
+|                  4 | critics_positive  |       9564 |              680 |            9492 |
+|                  5 | critics_acclaimed |       2579 |              211 |            2559 |
+|                  6 | critics_polarized |        428 |               46 |             426 |
+|                  7 | box_office_hit    |       6903 |              142 |            6883 |
+|                  8 | box_office_bomb   |       4095 |               28 |            4086 |
+|                  9 | box_office_record |       2454 |             2453 |            2446 |
+|                 10 | cult              |       1699 |                4 |            1692 |
+|                 11 | notoriously_bad   |        193 |                0 |             192 |
+|                 12 | reappraised       |        805 |                2 |             802 |
+|                 13 | controversial     |       2510 |             2510 |            2489 |
+|                 14 | banned            |        729 |              715 |             722 |
+|                 15 | censored          |        737 |              707 |             737 |
++--------------------+-------------------+------------+------------------+-----------------+
++--------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+-----+
+| ID_RECEPTION_LABEL | DETAIL                                                                                                                                                  | N   |
++--------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+-----+
+|                 13 | legal                                                                                                                                                   | 512 |
+|                 13 | other                                                                                                                                                   | 444 |
+|                 13 | politics                                                                                                                                                | 393 |
+|                 13 | sex                                                                                                                                                     | 281 |
+|                 13 | production                                                                                                                                              | 202 |
+|                 13 | race                                                                                                                                                    | 186 |
+|                 13 | religion                                                                                                                                                | 178 |
+|                 13 | violence                                                                                                                                                | 171 |
+|                 13 | history                                                                                                                                                 | 140 |
+|                 13 | political                                                                                                                                               |   3 |
+|                 14 | United Kingdom                                                                                                                                          |  66 |
+|                 14 | China                                                                                                                                                   |  23 |
+|                 14 | India                                                                                                                                                   |  21 |
+|                 14 | Australia                                                                                                                                               |  20 |
+|                 14 | Pakistan                                                                                                                                                |  20 |
+|                 14 | Germany                                                                                                                                                 |  19 |
+|                 14 | France                                                                                                                                                  |  19 |
+|                 14 | Malaysia                                                                                                                                                |  17 |
+|                 14 | Iran                                                                                                                                                    |  16 |
+|                 14 | NULL                                                                                                                                                    |  14 |
+|                 14 | Chicago                                                                                                                                                 |  14 |
+|                 14 | Italy                                                                                                                                                   |  12 |
+|                 14 | Egypt                                                                                                                                                   |  10 |
+|                 14 | Ireland                                                                                                                                                 |  10 |
+|                 14 | mainland China                                                                                                                                          |  10 |
+|                 14 | Soviet Union                                                                                                                                            |   9 |
+|                 14 | UK                                                                                                                                                      |   8 |
+|                 14 | Russia                                                                                                                                                  |   7 |
+|                 14 | Spain                                                                                                                                                   |   7 |
+|                 14 | United States                                                                                                                                           |   7 |
+|                 14 | Finland                                                                                                                                                 |   6 |
+|                 14 | Brazil                                                                                                                                                  |   6 |
+|                 14 | South Africa                                                                                                                                            |   6 |
+|                 14 | Ukraine                                                                                                                                                 |   6 |
+|                 14 | Poland                                                                                                                                                  |   6 |
+|                 14 | Czechoslovakia                                                                                                                                          |   5 |
+|                 14 | Nazi Germany                                                                                                                                            |   5 |
+|                 14 | Indonesia                                                                                                                                               |   5 |
+|                 14 | South Korea                                                                                                                                             |   5 |
+|                 14 | Ohio                                                                                                                                                    |   5 |
+|                 14 | Singapore                                                                                                                                               |   5 |
+|                 14 | East Germany                                                                                                                                            |   5 |
+|                 14 | Pennsylvania                                                                                                                                            |   4 |
+|                 14 | Japan                                                                                                                                                   |   4 |
+|                 14 | Israel                                                                                                                                                  |   4 |
+|                 14 | Bangladesh                                                                                                                                              |   4 |
+|                 14 | Karnataka                                                                                                                                               |   4 |
+|                 14 | Kenya                                                                                                                                                   |   4 |
+|                 14 | Yugoslavia                                                                                                                                              |   4 |
+|                 14 | Kansas                                                                                                                                                  |   4 |
+|                 14 | Britain                                                                                                                                                 |   4 |
+|                 14 | Memphis, Tennessee                                                                                                                                      |   4 |
+|                 14 | Vietnam                                                                                                                                                 |   3 |
+|                 14 | Thailand                                                                                                                                                |   3 |
+|                 14 | Lebanon                                                                                                                                                 |   3 |
+|                 14 | New South Wales                                                                                                                                         |   3 |
+|                 14 | Argentina                                                                                                                                               |   3 |
+|                 14 | Hong Kong                                                                                                                                               |   3 |
+|                 14 | Philippines                                                                                                                                             |   3 |
+|                 14 | New Zealand                                                                                                                                             |   3 |
+|                 14 | West Germany                                                                                                                                            |   3 |
+|                 14 | Paris                                                                                                                                                   |   2 |
+|                 14 | Buenos Aires                                                                                                                                            |   2 |
+|                 14 | Burma                                                                                                                                                   |   2 |
+|                 14 | West Bengal                                                                                                                                             |   2 |
+|                 14 | Budapest                                                                                                                                                |   2 |
+|                 14 | Queensland                                                                                                                                              |   2 |
+|                 14 | Mexico                                                                                                                                                  |   2 |
+|                 14 | Venezuela                                                                                                                                               |   2 |
+|                 14 | many countries                                                                                                                                          |   2 |
+|                 14 | Samoa                                                                                                                                                   |   2 |
+|                 14 | Gujarat                                                                                                                                                 |   2 |
+|                 14 | Nepal                                                                                                                                                   |   2 |
+|                 14 | New York                                                                                                                                                |   2 |
+|                 14 | New York State                                                                                                                                          |   2 |
+|                 14 | Syria                                                                                                                                                   |   2 |
+|                 14 | Quebec                                                                                                                                                  |   2 |
+|                 14 | Afghanistan                                                                                                                                             |   2 |
+|                 14 | Ontario                                                                                                                                                 |   2 |
+|                 14 | Republic of Ireland                                                                                                                                     |   2 |
+|                 14 | North America                                                                                                                                           |   2 |
+|                 14 | Cambodia                                                                                                                                                |   2 |
+|                 14 | GCC countries except UAE                                                                                                                                |   2 |
+|                 14 | several countries                                                                                                                                       |   2 |
+|                 14 | Gulf Cooperation Council countries                                                                                                                      |   2 |
+|                 14 | Jerusalem                                                                                                                                               |   1 |
+|                 14 | Philippines, Vietnam, Malaysia                                                                                                                          |   1 |
+|                 14 | Alberta                                                                                                                                                 |   1 |
+|                 14 | Egypt, United Arab Emirates                                                                                                                             |   1 |
+|                 14 | Finland, Norway                                                                                                                                         |   1 |
+|                 14 | Bahrain, Kuwait, Qatar, Saudi Arabia, United Arab Emirates, Malaysia, Indonesia                                                                         |   1 |
+|                 14 | Malaysia, Indonesia                                                                                                                                     |   1 |
+|                 14 | Kathmandu, Pokhara                                                                                                                                      |   1 |
+|                 14 | most of Francophone Africa                                                                                                                              |   1 |
+|                 14 | U.S., Canada                                                                                                                                            |   1 |
+|                 14 | Northern Ireland                                                                                                                                        |   1 |
+|                 14 | Australia, Finland, Hungary                                                                                                                             |   1 |
+|                 14 | British occupation zone, Germany                                                                                                                        |   1 |
+|                 14 | Chile                                                                                                                                                   |   1 |
+|                 14 | Worcester, Massachusetts                                                                                                                                |   1 |
+|                 14 | Kuwait, Qatar                                                                                                                                           |   1 |
+|                 14 | Syria, Belarus, Lebanon, Jordan, Iran, Egypt, Pakistan, Samoa, Sri Lanka                                                                                |   1 |
+|                 14 | France, New Zealand                                                                                                                                     |   1 |
+|                 14 | Chile, Argentina, South Korea, Singapore, Venezuela, Nova Scotia                                                                                        |   1 |
+|                 14 | Padang, Palembang, Pekanbaru, Depok, Garut, Pontianak, Kubu Raya                                                                                        |   1 |
+|                 14 | North Korea                                                                                                                                             |   1 |
+|                 14 | Jordan                                                                                                                                                  |   1 |
+|                 14 | Bahrain                                                                                                                                                 |   1 |
+|                 14 | foreign markets                                                                                                                                         |   1 |
+|                 14 | Tamil Nadu                                                                                                                                              |   1 |
+|                 14 | Indonesia, Kenya, Russia's North Caucasus, United Arab Emirates, Papua New Guinea, Cambodia, India                                                      |   1 |
+|                 14 | Sri Lanka                                                                                                                                               |   1 |
+|                 14 | Tunisia, Dinefwr Borough, Ceredigion                                                                                                                    |   1 |
+|                 14 | Kerala                                                                                                                                                  |   1 |
+|                 14 | Kuala Lumpur                                                                                                                                            |   1 |
+|                 14 | Soviet Union outside Armenia                                                                                                                            |   1 |
+|                 14 | Memphis, Tennessee; Atlanta, Georgia; India; Australia; 15 other countries                                                                              |   1 |
+|                 14 | Palestine                                                                                                                                               |   1 |
+|                 14 | Romania                                                                                                                                                 |   1 |
+|                 14 | Egypt, Saudi Arabia, Iran, Kuwait, Qatar                                                                                                                |   1 |
+|                 14 | Zanzibar                                                                                                                                                |   1 |
+|                 14 | Trinidad, Palestine, Hungary                                                                                                                            |   1 |
+|                 14 | Irish Free State, Northern Ireland, Quebec, Sweden, Italy, Czechoslovakia, China                                                                        |   1 |
+|                 14 | Shanghai                                                                                                                                                |   1 |
+|                 14 | Saint Petersburg, Russia                                                                                                                                |   1 |
+|                 14 | United Kingdom, Nazi Germany                                                                                                                            |   1 |
+|                 14 | UK, Queensland                                                                                                                                          |   1 |
+|                 14 | Denmark, Norway                                                                                                                                         |   1 |
+|                 14 | GCC countries                                                                                                                                           |   1 |
+|                 14 | Ireland, Norway, Iceland, West Germany                                                                                                                  |   1 |
+|                 14 | Makassar                                                                                                                                                |   1 |
+|                 14 | United Kingdom, New Zealand, Australia                                                                                                                  |   1 |
+|                 14 | Germany, Victoria (Australia), Italy, Austria, France                                                                                                   |   1 |
+|                 14 | many parts of Europe, several Latin American countries                                                                                                  |   1 |
+|                 14 | Bengal, Bombay, Japan                                                                                                                                   |   1 |
+|                 14 | Kuwait                                                                                                                                                  |   1 |
+|                 14 | Madhya Pradesh, Chhattisgarh, Jharkhand, Mansa (Punjab)                                                                                                 |   1 |
+|                 14 | Finland, Ireland                                                                                                                                        |   1 |
+|                 14 | Finland, United Kingdom                                                                                                                                 |   1 |
+|                 14 | Peru                                                                                                                                                    |   1 |
+|                 14 | Portugal                                                                                                                                                |   1 |
+|                 14 | Nigeria                                                                                                                                                 |   1 |
+|                 14 | Ireland, Norway, Italy, United Kingdom (local councils)                                                                                                 |   1 |
+|                 14 | Italy, Australia, Ontario (Canada), New Zealand, United Kingdom                                                                                         |   1 |
+|                 14 | United Kingdom, France, Japan                                                                                                                           |   1 |
+|                 14 | Bavaria                                                                                                                                                 |   1 |
+|                 14 | Ontario, Saskatchewan, Argentina, South Africa                                                                                                          |   1 |
+|                 14 | Saint Petersburg                                                                                                                                        |   1 |
+|                 14 | Korea                                                                                                                                                   |   1 |
+|                 14 | Ontario, Quebec                                                                                                                                         |   1 |
+|                 14 | Viet Nam                                                                                                                                                |   1 |
+|                 14 | worldwide                                                                                                                                               |   1 |
+|                 14 | outside France                                                                                                                                          |   1 |
+|                 14 | some areas of Britain                                                                                                                                   |   1 |
+|                 14 | Pakistan, Saudi Arabia, Bahrain, Kuwait, Qatar, United Arab Emirates, Oman                                                                              |   1 |
+|                 14 | South Africa, Kenya, Uganda, Tanzania                                                                                                                   |   1 |
+|                 14 | Ireland, Philippines                                                                                                                                    |   1 |
+|                 14 | 27 countries                                                                                                                                            |   1 |
+|                 14 | Kelly Country                                                                                                                                           |   1 |
+|                 14 | Muscat, Kuwait, Pakistan                                                                                                                                |   1 |
+|                 14 | Australia, Germany, Singapore                                                                                                                           |   1 |
+|                 14 | Iran, Pakistan, Egypt, Morocco                                                                                                                          |   1 |
+|                 14 | Russian Federation                                                                                                                                      |   1 |
+|                 14 | Les Herbiers, France                                                                                                                                    |   1 |
+|                 14 | Germany, Italy, Spain                                                                                                                                   |   1 |
+|                 14 | United States, West Germany, Belgium, Australia, Israel, Brazil, Canada                                                                                 |   1 |
+|                 14 | Kuwait, Oman, Qatar, Saudi Arabia                                                                                                                       |   1 |
+|                 14 | United Kingdom, Germany, Italy, India, New Zealand                                                                                                      |   1 |
+|                 14 | Dallas, Texas                                                                                                                                           |   1 |
+|                 14 | Bihar                                                                                                                                                   |   1 |
+|                 14 | Eastern Bloc                                                                                                                                            |   1 |
+|                 14 | GCC (excluding Oman)                                                                                                                                    |   1 |
+|                 14 | UAE, Punjab                                                                                                                                             |   1 |
+|                 14 | abroad                                                                                                                                                  |   1 |
+|                 14 | Tamil Nadu, Malaysia, Sri Lanka, Singapore                                                                                                              |   1 |
+|                 14 | Maldives, Malaysia, Egypt, Indonesia                                                                                                                    |   1 |
+|                 14 | Switzerland, United States military establishments                                                                                                      |   1 |
+|                 14 | Russia, Belarus                                                                                                                                         |   1 |
+|                 14 | Boston, Providence                                                                                                                                      |   1 |
+|                 14 | Middle East                                                                                                                                             |   1 |
+|                 14 | Nazi-occupied Europe                                                                                                                                    |   1 |
+|                 14 | Greece, South Africa, Turkey, Mexico, Chile, Argentina, Philippines, Singapore                                                                          |   1 |
+|                 14 | Bahrain, Brunei, Egypt, Iraq, Jordan, Kazakhstan, Kuwait, Lebanon, Malaysia, Oman, Palestine, Qatar, Saudi Arabia, Syria, Tunisia, United Arab Emirates |   1 |
+|                 14 | St. Louis                                                                                                                                               |   1 |
+|                 14 | Ireland, Nova Scotia, Alberta                                                                                                                           |   1 |
+|                 14 | communist countries                                                                                                                                     |   1 |
+|                 14 | London                                                                                                                                                  |   1 |
+|                 14 | Cyprus                                                                                                                                                  |   1 |
+|                 14 | several Arab countries in the Persian Gulf region, including the U.A.E., Saudi Arabia, Qatar, Oman                                                      |   1 |
+|                 14 | several cities                                                                                                                                          |   1 |
+|                 14 | Finland, Switzerland, Singapore                                                                                                                         |   1 |
+|                 14 | Canada                                                                                                                                                  |   1 |
+|                 14 | United States of America                                                                                                                                |   1 |
+|                 14 | Soviet Union, East Germany                                                                                                                              |   1 |
+|                 14 | Quebec, France                                                                                                                                          |   1 |
+|                 14 | Allied powers                                                                                                                                           |   1 |
+|                 14 | New Caledonia                                                                                                                                           |   1 |
+|                 14 | Senegal                                                                                                                                                 |   1 |
+|                 14 | Lebanon, 22 other Arab countries                                                                                                                        |   1 |
+|                 14 | almost all Arab countries except Lebanon                                                                                                                |   1 |
+|                 14 | Israel, Egypt                                                                                                                                           |   1 |
+|                 14 | Maryland, New York, Chicago                                                                                                                             |   1 |
+|                 14 | within a 30-mile (48 km) radius of Portland                                                                                                             |   1 |
+|                 14 | Cardiff, Kirklees, North Lanarkshire, Walsall, Westminster                                                                                              |   1 |
+|                 14 | Kazakhstan                                                                                                                                              |   1 |
+|                 14 | United Kingdom, Australia, New Zealand                                                                                                                  |   1 |
+|                 14 | Georgia                                                                                                                                                 |   1 |
+|                 14 | Ohio, Georgia                                                                                                                                           |   1 |
+|                 14 | Sikkim                                                                                                                                                  |   1 |
+|                 14 | Mainland China, Thailand                                                                                                                                |   1 |
+|                 14 | Chicago, Ohio                                                                                                                                           |   1 |
+|                 14 | Australia, South Korea                                                                                                                                  |   1 |
+|                 14 | Winnipeg, Manitoba                                                                                                                                      |   1 |
+|                 14 | some towns in Poland                                                                                                                                    |   1 |
+|                 14 | Finland, Norway, Sweden, Netherlands, Germany, Portugal                                                                                                 |   1 |
+|                 14 | Ireland, England, Nazi Germany, several US cities and states                                                                                            |   1 |
+|                 14 | Maharashtra, India                                                                                                                                      |   1 |
+|                 14 | United Kingdom, South Africa                                                                                                                            |   1 |
+|                 14 | Germany, occupied countries of Europe                                                                                                                   |   1 |
+|                 14 | Saskatchewan                                                                                                                                            |   1 |
+|                 14 | British Columbia, Canada                                                                                                                                |   1 |
+|                 14 | Cuba                                                                                                                                                    |   1 |
+|                 14 | Massachusetts, Maryland, Denver, Norway                                                                                                                 |   1 |
+|                 14 | Federal Republic of Germany                                                                                                                             |   1 |
+|                 14 | some regions of Indonesia                                                                                                                               |   1 |
+|                 14 | China, Georgia                                                                                                                                          |   1 |
+|                 14 | Punjab, Chandigarh, Haryana, Delhi, J&K                                                                                                                 |   1 |
+|                 14 | some US cities and states, including Maryland                                                                                                           |   1 |
+|                 14 | Taiwan                                                                                                                                                  |   1 |
+|                 14 | Pakistan, Punjab province                                                                                                                               |   1 |
+|                 14 | Russia, Kazakhstan, Kyrgyzstan                                                                                                                          |   1 |
+|                 14 | totalitarian states                                                                                                                                     |   1 |
+|                 14 | Vienna                                                                                                                                                  |   1 |
+|                 14 | People's Republic of China                                                                                                                              |   1 |
+|                 14 | Tameside, England                                                                                                                                       |   1 |
+|                 14 | Algeria, China, Egypt, Iran, Iraq, North Korea, Oman, Palestine, Qatar, Turkey                                                                          |   1 |
+|                 14 | Worcester                                                                                                                                               |   1 |
+|                 14 | Qom                                                                                                                                                     |   1 |
+|                 14 | Atlanta, Georgia, Memphis, Tennessee                                                                                                                    |   1 |
+|                 14 | Ireland, Singapore, South Africa, South Korea, Alberta, Nova Scotia, Brazil, Malta                                                                      |   1 |
+|                 14 | Republic of Belarus                                                                                                                                     |   1 |
+|                 14 | Mexico City, Panama                                                                                                                                     |   1 |
+|                 14 | Dubrovnik                                                                                                                                               |   1 |
+|                 14 | Tennessee                                                                                                                                               |   1 |
+|                 14 | Samoa, Egypt                                                                                                                                            |   1 |
+|                 14 | Sweden                                                                                                                                                  |   1 |
+|                 14 | Germany, New Zealand                                                                                                                                    |   1 |
+|                 14 | Cundinamarca Department                                                                                                                                 |   1 |
+|                 14 | Kansas, Milwaukee (Wisconsin)                                                                                                                           |   1 |
+|                 14 | Ontario, Canada, Oklahoma County, Oklahoma                                                                                                              |   1 |
+|                 14 | New York, Milwaukee, Atlanta                                                                                                                            |   1 |
+|                 14 | Trinidad and Tobago, Thailand                                                                                                                           |   1 |
+|                 14 | Sweden, Ireland                                                                                                                                         |   1 |
+|                 14 | mainland China, Hong Kong                                                                                                                               |   1 |
+|                 14 | India, Singapore                                                                                                                                        |   1 |
+|                 14 | Chicago, Omaha, New Orleans                                                                                                                             |   1 |
+|                 14 | California                                                                                                                                              |   1 |
+|                 14 | Assam                                                                                                                                                   |   1 |
+|                 14 | England                                                                                                                                                 |   1 |
+|                 14 | Ohio, Chicago, Denver, Pittsburgh, St. Louis, Minneapolis                                                                                               |   1 |
+|                 14 | Argentina, Brazil                                                                                                                                       |   1 |
+|                 14 | United Kingdom, New Zealand, Germany                                                                                                                    |   1 |
+|                 14 | Quebec, Ontario, British Columbia                                                                                                                       |   1 |
+|                 14 | Algeria                                                                                                                                                 |   1 |
+|                 14 | Ecuador                                                                                                                                                 |   1 |
+|                 14 | Sindh                                                                                                                                                   |   1 |
+|                 14 | Qatar, United Arab Emirates, Oman, Bahrain, Jordan, Kuwait, Malaysia                                                                                    |   1 |
+|                 14 | United Kingdom, Singapore                                                                                                                               |   1 |
+|                 14 | Singapore, Russia                                                                                                                                       |   1 |
+|                 14 | several American states                                                                                                                                 |   1 |
+|                 14 | several states                                                                                                                                          |   1 |
+|                 14 | Michigan                                                                                                                                                |   1 |
+|                 14 | Nazi Germany, Finland                                                                                                                                   |   1 |
+|                 14 | United Kingdom, France, Argentina, Austria, Australia, Belgium, Myanmar, parts of the United States                                                     |   1 |
+|                 14 | United Kingdom, Australia, South Africa, several other countries                                                                                        |   1 |
+|                 14 | Munich, Stuttgart                                                                                                                                       |   1 |
+|                 14 | some regions                                                                                                                                            |   1 |
+|                 14 | Colombia                                                                                                                                                |   1 |
+|                 14 | Singapore, many Muslim and some Arab nations                                                                                                            |   1 |
+|                 14 | Germany, Japan                                                                                                                                          |   1 |
+|                 14 | many European countries                                                                                                                                 |   1 |
+|                 14 | Turkey                                                                                                                                                  |   1 |
+|                 14 | Kazakhstan, several Commonwealth of Independent States member-countries                                                                                 |   1 |
+|                 14 | Memphis, Tennessee, Kansas                                                                                                                              |   1 |
+|                 14 | Czechoslovak Socialist Republic                                                                                                                         |   1 |
+|                 14 | Queensland, Australia                                                                                                                                   |   1 |
+|                 14 | Saudi Arabia, Kuwait, Qatar                                                                                                                             |   1 |
+|                 14 | Australia, Finland                                                                                                                                      |   1 |
+|                 14 | Francoist Spain                                                                                                                                         |   1 |
+|                 14 | all Gulf Cooperation Council countries                                                                                                                  |   1 |
+|                 14 | Vietnam, Kuwait, Algeria, Punjab province (Pakistan)                                                                                                    |   1 |
+|                 14 | Lorain, Ohio                                                                                                                                            |   1 |
+|                 14 | Philippines, Ireland, China, New Zealand, Australia, Malaysia, Norway, Brazil, Spain                                                                    |   1 |
+|                 14 | Arab world                                                                                                                                              |   1 |
+|                 14 | East Kalimantan                                                                                                                                         |   1 |
+|                 14 | Southern and New England US states                                                                                                                      |   1 |
+|                 14 | Chicago, several other major cities in the United States                                                                                                |   1 |
+|                 14 | United States, British occupation zones in Germany                                                                                                      |   1 |
+|                 14 | Virginia                                                                                                                                                |   1 |
+|                 14 | New Zealand, Spain                                                                                                                                      |   1 |
++--------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------+-----+
++--------------------+-----------+------------+------------+
+| ID_RECEPTION_LABEL | LEN_LE_30 | LEN_31_100 | LEN_GT_100 |
++--------------------+-----------+------------+------------+
+|                 13 |      2510 |          0 |          0 |
+|                 14 |       651 |         63 |          1 |
+|                 15 |       693 |         14 |          0 |
++--------------------+-----------+------------+------------+
