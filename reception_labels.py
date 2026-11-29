@@ -47,6 +47,7 @@ import re
 import time
 from collections import Counter, defaultdict
 
+import reception_countries
 import reception_labels_pilot as pilot
 
 WORKDIR = os.path.join("dumpdata", "reception-labels")
@@ -56,6 +57,9 @@ MODEL = pilot.MODELS["haiku-think"]
 PROMPT_VERSION = "2026-11-28"
 LANG = "en"
 SCALE = {code: i + 1 for i, code in enumerate(pilot.CRITICS_SCALE)}
+# Labels whose DETAIL names places: their countries also go to T_WC_T2S_MOVIE_RECEPTION_LABEL_COUNTRY
+# as ISO codes (reception_countries.py), so text-to-SQL filters a ban by country without a LIKE.
+COUNTRY_CODES = ("banned", "censored")
 # Asked by the prompt but never found by either model in the pilot: not loaded.
 DROPPED_CODES = {"reputation_declined"}
 
@@ -258,6 +262,8 @@ FINISH_SQL = [
     "SET r.ID_MOVIE = m.ID_MOVIE WHERE r.ID_MOVIE IS NULL",
     "UPDATE T_WC_T2S_MOVIE_RECEPTION_LABEL l JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = l.ID_WIKIDATA COLLATE utf8mb4_general_ci "
     "SET l.ID_MOVIE = m.ID_MOVIE WHERE l.ID_MOVIE IS NULL",
+    "UPDATE T_WC_T2S_MOVIE_RECEPTION_LABEL_COUNTRY c JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = c.ID_WIKIDATA COLLATE utf8mb4_general_ci "
+    "SET c.ID_MOVIE = m.ID_MOVIE WHERE c.ID_MOVIE IS NULL",
     "UPDATE T_WC_T2S_RECEPTION_LABEL d SET d.MOVIE_COUNT = (SELECT COUNT(*) FROM T_WC_T2S_MOVIE_RECEPTION_LABEL l "
     "WHERE l.ID_RECEPTION_LABEL = d.ID_RECEPTION_LABEL AND l.ID_MOVIE IS NOT NULL), d.TIM_UPDATED = NOW()",
 ]
@@ -266,7 +272,7 @@ FINISH_SQL = [
 def sql(out_path):
     films = {f["qid"]: f for f in load_films()}
     answers = load_answers()
-    runs, labels, counts, dropped = [], [], Counter(), 0
+    runs, labels, countries, counts, dropped = [], [], [], Counter(), 0
     for qid, rec in sorted(answers.items(), key=lambda kv: int(kv[0][1:])):
         film = films.get(qid)
         if not film:
@@ -276,6 +282,8 @@ def sql(out_path):
         for code, lab in kept.items():
             counts[code] += 1
             labels.append(f"({q(qid)}, @{code}, {q(lab['detail'][:500] or None)}, {q(lab['quote'])}, {q(LANG)}, 0, CURDATE(), NOW())")
+            for country, scope in label_countries(code, lab).items():
+                countries.append(f"({q(qid)}, @{code}, {q(country)}, {q(scope)}, 0, CURDATE(), NOW())")
         runs.append(f"({q(qid)}, {q(LANG)}, {q(text_hash(film['text']))}, {q(MODEL['id'])}, {q(PROMPT_VERSION)}, NOW(), {len(kept)}, "
                     f"{q(scale)}, {', '.join(q(s) for s in scores)}, 0, CURDATE(), NOW())")
     codes = [c for c in pilot.LABELS if c not in DROPPED_CODES]
@@ -302,6 +310,7 @@ ALTER TABLE T_WC_T2S_MOVIE_RECEPTION MODIFY `TEXT_HASH` char(64) DEFAULT NULL
             out.write("INSERT INTO TMP_RECEPTION_QID VALUES " + ", ".join(f"({x})" for x in qids[i:i + 2000]) + ";\n")
         out.write(f"""
 DELETE l FROM T_WC_T2S_MOVIE_RECEPTION_LABEL l JOIN TMP_RECEPTION_QID t ON t.ID_WIKIDATA = l.ID_WIKIDATA;
+DELETE c FROM T_WC_T2S_MOVIE_RECEPTION_LABEL_COUNTRY c JOIN TMP_RECEPTION_QID t ON t.ID_WIKIDATA = c.ID_WIKIDATA;
 DELETE r FROM T_WC_T2S_MOVIE_RECEPTION r JOIN TMP_RECEPTION_QID t ON t.ID_WIKIDATA = r.ID_WIKIDATA WHERE r.LANG = {q(LANG)};
 
 """)
@@ -312,6 +321,9 @@ DELETE r FROM T_WC_T2S_MOVIE_RECEPTION r JOIN TMP_RECEPTION_QID t ON t.ID_WIKIDA
         for i in range(0, len(labels), 500):
             out.write("INSERT INTO T_WC_T2S_MOVIE_RECEPTION_LABEL (ID_WIKIDATA, ID_RECEPTION_LABEL, DETAIL, EVIDENCE, LANG, DELETED, DAT_CREAT, TIM_UPDATED) VALUES\n"
                       + ",\n".join(labels[i:i + 500]) + ";\n")
+        for i in range(0, len(countries), 500):
+            out.write("INSERT IGNORE INTO T_WC_T2S_MOVIE_RECEPTION_LABEL_COUNTRY (ID_WIKIDATA, ID_RECEPTION_LABEL, COUNTRY_CODE, SCOPE, DELETED, DAT_CREAT, TIM_UPDATED) VALUES\n"
+                      + ",\n".join(countries[i:i + 500]) + ";\n")
         out.write("\n" + ";\n".join(FINISH_SQL) + """;
 
 SELECT COUNT(*) AS FILMS_READ, SUM(ID_MOVIE IS NOT NULL) AS WITH_ID_MOVIE, SUM(LABEL_COUNT > 0) AS WITH_A_LABEL, SUM(CRITICS_SCALE IS NOT NULL) AS WITH_CRITICS_VERDICT,
@@ -359,7 +371,22 @@ def db_films(cursor):
             yield film
 
 
+def label_countries(code, lab):
+    """{country code: scope} of a banned or censored label, {} for the other labels.
+
+    A place no table knows goes to the LLM of reception_countries; what it cannot place either
+    is printed, so the film keeps its label and only loses that country.
+    """
+    if code not in COUNTRY_CODES or not lab.get("detail"):
+        return {}
+    found, unknown = reception_countries.detail_to_countries(lab["detail"])
+    if unknown:
+        print(f"reception countries: no country for {unknown} in {lab['detail']!r}")
+    return found
+
+
 def delete_film(cursor, qid):
+    cursor.execute("DELETE FROM T_WC_T2S_MOVIE_RECEPTION_LABEL_COUNTRY WHERE ID_WIKIDATA = %s", (qid,))
     cursor.execute("DELETE FROM T_WC_T2S_MOVIE_RECEPTION_LABEL WHERE ID_WIKIDATA = %s", (qid,))
     cursor.execute("DELETE FROM T_WC_T2S_MOVIE_RECEPTION WHERE ID_WIKIDATA = %s AND LANG = %s", (qid, LANG))
 
@@ -378,6 +405,11 @@ def write_film(cursor, label_ids, qid, text, answer):
             "INSERT INTO T_WC_T2S_MOVIE_RECEPTION_LABEL (ID_WIKIDATA, ID_RECEPTION_LABEL, DETAIL, EVIDENCE, LANG, DELETED, DAT_CREAT, TIM_UPDATED) "
             "VALUES (%s, %s, %s, %s, %s, 0, CURDATE(), NOW())",
             (qid, label_ids[code], lab["detail"][:500] or None, lab["quote"], LANG))
+        for country, scope in label_countries(code, lab).items():
+            cursor.execute(
+                "INSERT IGNORE INTO T_WC_T2S_MOVIE_RECEPTION_LABEL_COUNTRY (ID_WIKIDATA, ID_RECEPTION_LABEL, COUNTRY_CODE, SCOPE, DELETED, DAT_CREAT, TIM_UPDATED) "
+                "VALUES (%s, %s, %s, %s, 0, CURDATE(), NOW())",
+                (qid, label_ids[code], country, scope))
     return dropped
 
 
@@ -395,6 +427,7 @@ def auto(dry_run=False, force=False):
     cursor = cp.f_getconnection().cursor()
     cursor.execute("SELECT LABEL_CODE, ID_RECEPTION_LABEL FROM T_WC_T2S_RECEPTION_LABEL")
     label_ids = {r["LABEL_CODE"]: r["ID_RECEPTION_LABEL"] for r in cursor.fetchall()}
+    print(f"reception countries: {reception_countries.load_country_names(cursor)} country names read from T_WC_COUNTRY")
     cursor.execute("SELECT ID_WIKIDATA, TEXT_HASH FROM T_WC_T2S_MOVIE_RECEPTION WHERE LANG = %s", (LANG,))
     stored = {r["ID_WIKIDATA"]: r["TEXT_HASH"] for r in cursor.fetchall()}
 

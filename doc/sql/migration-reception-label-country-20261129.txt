@@ -1,0 +1,76 @@
+-- migration-reception-label-country.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-11-29 11:37:41 +0100
+--
++--------------------+----------+-------+-------+
+| ID_RECEPTION_LABEL | SCOPE    | ROWS_ | FILMS |
++--------------------+----------+-------+-------+
+|                 14 | local    |   157 |   155 |
+|                 14 | national |   792 |   560 |
+|                 15 | local    |   108 |   108 |
+|                 15 | national |   623 |   597 |
++--------------------+----------+-------+-------+
++--------------------+--------------+-------+
+| ID_RECEPTION_LABEL | COUNTRY_CODE | FILMS |
++--------------------+--------------+-------+
+|                 15 | US           |   402 |
+|                 14 | GB           |   102 |
+|                 15 | GB           |    86 |
+|                 14 | US           |    79 |
+|                 15 | IN           |    63 |
+|                 14 | DE           |    46 |
+|                 14 | IN           |    45 |
+|                 14 | CN           |    41 |
+|                 14 | AU           |    41 |
+|                 14 | MY           |    27 |
+|                 14 | PK           |    27 |
+|                 14 | FR           |    27 |
+|                 14 | IE           |    22 |
+|                 14 | CA           |    21 |
+|                 14 | IR           |    21 |
+|                 14 | EG           |    19 |
+|                 14 | KW           |    18 |
+|                 14 | IT           |    18 |
+|                 14 | QA           |    17 |
+|                 15 | CN           |    17 |
+|                 14 | SG           |    16 |
+|                 14 | RU           |    14 |
+|                 14 | SA           |    14 |
+|                 15 | IT           |    14 |
+|                 14 | FI           |    14 |
+|                 14 | OM           |    13 |
+|                 14 | ID           |    13 |
+|                 14 | AE           |    13 |
+|                 14 | BH           |    12 |
+|                 14 | NZ           |    12 |
++--------------------+--------------+-------+
++--------------------+--------------------------------------------------------+---+
+| ID_RECEPTION_LABEL | DETAIL                                                 | N |
++--------------------+--------------------------------------------------------+---+
+|                 14 | several countries                                      | 2 |
+|                 14 | North America                                          | 2 |
+|                 14 | many countries                                         | 2 |
+|                 15 | most markets                                           | 1 |
+|                 14 | Middle East                                            | 1 |
+|                 15 | several countries                                      | 1 |
+|                 14 | many European countries                                | 1 |
+|                 14 | almost all Arab countries except Lebanon               | 1 |
+|                 15 | many countries                                         | 1 |
+|                 14 | Eastern Bloc                                           | 1 |
+|                 14 | many parts of Europe, several Latin American countries | 1 |
+|                 15 | North America                                          | 1 |
+|                 14 | totalitarian states                                    | 1 |
+|                 14 | Nazi-occupied Europe                                   | 1 |
+|                 14 | some regions                                           | 1 |
+|                 14 | 27 countries                                           | 1 |
+|                 14 | Arab world                                             | 1 |
+|                 14 | communist countries                                    | 1 |
+|                 14 | foreign markets                                        | 1 |
+|                 14 | worldwide                                              | 1 |
+|                 14 | outside France                                         | 1 |
+|                 14 | several cities                                         | 1 |
+|                 14 | several states                                         | 1 |
+|                 14 | most of Francophone Africa                             | 1 |
+|                 15 | several Asian countries                                | 1 |
+|                 14 | abroad                                                 | 1 |
+|                 14 | Allied powers                                          | 1 |
++--------------------+--------------------------------------------------------+---+
