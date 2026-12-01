@@ -342,7 +342,11 @@ ALTER TABLE T_WC_T2S_MOVIE_RECEPTION MODIFY `TEXT_HASH` char(64) DEFAULT NULL
 """)
         for code in codes:
             out.write(f"SET @{code} = (SELECT ID_RECEPTION_LABEL FROM T_WC_T2S_RECEPTION_LABEL WHERE LABEL_CODE = '{code}');\n")
-        out.write("\nCREATE TEMPORARY TABLE TMP_RECEPTION_QID (ID_WIKIDATA varchar(20) NOT NULL PRIMARY KEY);\n")
+        # The collation is explicit: the server default (utf8mb4_general_ci) fails the joins with the
+        # reception tables (utf8mb4_unicode_ci) with error 1267, as the deletes of the French load did
+        # on 2026-12-01.
+        out.write("\nCREATE TEMPORARY TABLE TMP_RECEPTION_QID (ID_WIKIDATA varchar(20) NOT NULL PRIMARY KEY) "
+                  "DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n")
         qids = [r.split(",", 1)[0][1:] for r in runs]
         for i in range(0, len(qids), 2000):
             out.write("INSERT INTO TMP_RECEPTION_QID VALUES " + ", ".join(f"({x})" for x in qids[i:i + 2000]) + ";\n")

@@ -1,0 +1,84 @@
+-- check-fact-loads-20261201.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-01 22:51:35 +0100
+--
++------------------+------+-------+---------------+
+| T                | LANG | N     | WITH_ID_MOVIE |
++------------------+------+-------+---------------+
+| PRODUCTION_READ  | en   | 60029 |         59740 |
+| PRODUCTION_READ  | fr   | 10352 |         10227 |
+| CASTING          | en   | 21315 |         21262 |
+| CASTING          | fr   |   861 |           859 |
+| PRODUCTION_LABEL | en   | 13215 |         13180 |
+| PRODUCTION_LABEL | fr   |   677 |           670 |
+| RECEPTION        | en   | 75529 |         75142 |
+| RECEPTION        | fr   | 16902 |         16802 |
+| RECEPTION_LABEL  | en   | 45328 |         45125 |
+| RECEPTION_LABEL  | fr   |  5293 |          5261 |
+| INFLUENCE        | en   |  3425 |          3412 |
+| VERSION          | en   |  7325 |          7272 |
++------------------+------+-------+---------------+
++------------+-----------+----------+-------------+-------+
+| PERSON_QID | PERSON_ID | TAKEN_BY | TAKEN_BY_ID | N     |
++------------+-----------+----------+-------------+-------+
+|      20847 |     20569 |    10057 |        9236 | 22176 |
++------------+-----------+----------+-------------+-------+
++-------------------+-------------+-----------------+
+| ID_CASTING_STATUS | STATUS_CODE | CANDIDATE_COUNT |
++-------------------+-------------+-----------------+
+|                 1 | offered     |             605 |
+|                 2 | declined    |            4040 |
+|                 3 | auditioned  |            1448 |
+|                 4 | considered  |            8978 |
+|                 5 | replaced    |            7050 |
++-------------------+-------------+-----------------+
++---------------------+---------------------+-------------+
+| ID_PRODUCTION_LABEL | LABEL_CODE          | MOVIE_COUNT |
++---------------------+---------------------+-------------+
+|                   1 | reshoots            |        2018 |
+|                   2 | director_replaced   |        2131 |
+|                   3 | uncredited_director |         829 |
+|                   4 | troubled_production |        1396 |
+|                   5 | development_hell    |        1239 |
+|                   6 | production_halted   |        1711 |
+|                   7 | accident_on_set     |        1234 |
+|                   8 | death_on_set        |         362 |
+|                   9 | over_budget         |         859 |
+|                  10 | improvised_dialogue |         757 |
+|                  11 | shot_in_sequence    |         184 |
+|                  12 | practical_effects   |        1130 |
++---------------------+---------------------+-------------+
++-----------------------+---------------+-----------+
+| ID_INFLUENCE_RELATION | RELATION_CODE | ROW_COUNT |
++-----------------------+---------------+-----------+
+|                     1 | influenced_by |       630 |
+|                     2 | influenced    |      2025 |
+|                     3 | homage_to     |        80 |
+|                     4 | parody_of     |       219 |
+|                     5 | references    |       458 |
++-----------------------+---------------+-----------+
++-----------------+------------------+-------------+
+| ID_VERSION_TYPE | TYPE_CODE        | MOVIE_COUNT |
++-----------------+------------------+-------------+
+|               1 | theatrical       |         966 |
+|               2 | directors_cut    |         281 |
+|               3 | extended         |         311 |
+|               4 | unrated          |         256 |
+|               5 | censored         |         602 |
+|               6 | restored         |        2031 |
+|               7 | alternate_ending |         138 |
+|               8 | television       |         246 |
+|               9 | colorized        |          67 |
+|              10 | re_edited        |        1305 |
++-----------------+------------------+-------------+
++----------------+-----------------+--------------+
+| INFLUENCE_ROWS | TARGET_RESOLVED | TARGET_MOVIE |
++----------------+-----------------+--------------+
+|           3425 |            2819 |         2494 |
++----------------+-----------------+--------------+
++------------+------+
+| T          | N    |
++------------+------+
+| SONG       | 5907 |
+| MOVIE_SONG | 2113 |
+| SERIE_SONG |  782 |
++------------+------+
