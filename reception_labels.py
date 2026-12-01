@@ -113,7 +113,11 @@ def set_lang(lang):
 def strip_infobox(text):
     """Drop the infobox list that opens the lead (nearly half of the lead's characters in the
     pilot): cast, crew and figures, from which no label may be derived."""
-    return re.sub(r"\AInfobox\n+(?:- .*\n?)+", "", text).strip()
+    text = re.sub(r"\AInfobox\n+(?:- .*\n?)+", "", text)
+    # French pages: the title line, "Données clés", the infobox as a table, and the line that sends
+    # to the technical sheet. Never matches an English lead, so English hashes do not change.
+    text = re.sub(r"\A(?:[^\n]*\n)?Données clés\n+(?:\|.*\n?)+\s*(?:Pour plus de détails[^\n]*\n?)?", "", text)
+    return text.strip()
 
 
 def build_text(raw):
