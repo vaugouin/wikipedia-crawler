@@ -591,6 +591,15 @@ def run_auto(args, wme, targets, ctx):
             reception_labels.auto()
         except Exception as exc:
             print(f"reception labels: failed, the ingest is not affected ({type(exc).__name__}: {exc})")
+    if complete and "fr" in AUTO_LANGS:
+        # Then the French pages, which only add the labels the English page does not state (see
+        # reception_labels.py, "Languages"). Their first full read is done by hand; until then the
+        # number of French films to read is above the limit of auto, which refuses and sends nothing.
+        try:
+            import reception_labels
+            reception_labels.auto(lang="fr")
+        except Exception as exc:
+            print(f"reception labels (fr): failed, the ingest is not affected ({type(exc).__name__}: {exc})")
     return complete
 
 

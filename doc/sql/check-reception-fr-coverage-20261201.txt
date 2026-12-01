@@ -1,0 +1,61 @@
+-- check-reception-fr-coverage.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-01 17:38:10 +0100
+--
++-------------------------+-----------------+--------------------------+-----------------------+-----------------+-------------+----------------+
+| FR_PAGES_WITH_RECEPTION | READ_IN_ENGLISH | READ_IN_ENGLISH_NO_LABEL | ENGLISH_PAGE_NOT_READ | NO_ENGLISH_PAGE | TOTAL_CHARS | CHARS_PER_PAGE |
++-------------------------+-----------------+--------------------------+-----------------------+-----------------+-------------+----------------+
+|                   17178 |           11934 |                     4200 |                  2724 |            2534 |    22850565 |           1330 |
++-------------------------+-----------------+--------------------------+-----------------------+-----------------+-------------+----------------+
++--------------+----------+---------------------+
+| COUNTRY_CODE | FR_PAGES | NOT_READ_IN_ENGLISH |
++--------------+----------+---------------------+
+| US           |     7910 |                 706 |
+| FR           |     4458 |                2356 |
+| GB           |     1740 |                 137 |
+| IT           |     1177 |                 499 |
+| DE           |     1063 |                 297 |
+| CA           |      823 |                 215 |
+| BE           |      757 |                 368 |
+| JP           |      563 |                 134 |
+| ES           |      444 |                 135 |
+| KR           |      374 |                 112 |
+| IN           |      340 |                  39 |
+| CH           |      266 |                 114 |
+| CN           |      239 |                  37 |
+| AU           |      213 |                   3 |
+| HK           |      206 |                  26 |
++--------------+----------+---------------------+
++--------------------------------------+------+
+| TITLE                                | N    |
++--------------------------------------+------+
+| accueil                              | 3819 |
+| accueil - box-office                 | 3321 |
+| accueil - accueil critique           | 2407 |
+| accueil critique                     | 1116 |
+| accueil - critique                   |  941 |
+| réception                            |  855 |
+| box-office                           |  805 |
+| sortie et accueil                    |  673 |
+| accueil - critiques                  |  607 |
+| sortie et accueil - box-office       |  603 |
+| réception critique                   |  573 |
+| critiques                            |  457 |
+| accueil - sortie                     |  406 |
+| exploitation                         |  363 |
+| sortie - accueil critique            |  359 |
+| postérité                            |  350 |
+| critique                             |  316 |
+| sortie et accueil - critique         |  314 |
+| sortie et accueil - accueil critique |  293 |
+| box office                           |  247 |
+| accueil - réception critique         |  213 |
+| accueil - box office                 |  195 |
+| réception - box-office               |  176 |
+| accueil - distinctions               |  172 |
+| sortie et accueil - dates de sortie  |  155 |
+| exploitation - accueil critique      |  143 |
+| sortie - box-office                  |  143 |
+| accueil - promotion                  |  129 |
+| accueil - sorties                    |  105 |
+| réception - accueil critique         |   94 |
++--------------------------------------+------+

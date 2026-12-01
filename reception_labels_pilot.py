@@ -90,6 +90,36 @@ For the other labels, "detail" is an empty string.
 Scores
 Separately from the labels, copy these numbers when the text gives them, else null: the Rotten Tomatoes approval percentage and the number of reviews it is based on, the Metacritic score out of 100, the CinemaScore grade."""
 
+# French pages (2026-12-01). A label holds whatever the language of the page, so the French pass only
+# adds what the English one did not find (reception_labels.py, --lang fr). Same labels and rules; the
+# prompt says the text is French, gives the French wordings of each label, keeps "detail" in English
+# (the countries of a ban go through reception_countries.py, and every other detail is shown next to
+# the English ones), and adds the two traps of French pages: the age ratings of the French board,
+# which are neither a ban nor cuts, and a reception described for the French press only.
+SYSTEM_FR = SYSTEM.replace(
+    "You label films from the text of their English Wikipedia article.",
+    "You label films from the text of their French Wikipedia article. The text is in French."
+) + """
+
+French wordings
+The text is in French: copy the quote in French, word for word. "detail" is always written in English (country names in English).
+- critics_acclaimed: "acclamé par la critique", "salué unanimement", "accueil critique dithyrambique", "triomphe critique".
+- critics_positive: "accueil critique positif", "accueil favorable", "bien accueilli par la critique", "critiques élogieuses".
+- critics_mixed: "accueil mitigé", "critiques mitigées", "accueil critique contrasté" (but "la critique est partagée" or "divise la critique" is critics_polarized).
+- critics_negative: "accueil critique négatif", "défavorable", "mal accueilli par la critique".
+- critics_panned: "éreinté par la critique", "descendu", "massacré par la critique", "échec critique".
+- box_office_hit: "succès commercial", "succès au box-office", "succès public", "carton". The number of admissions ("entrées") alone gives no label.
+- box_office_bomb: "échec commercial", "échec au box-office", "four", "flop", "bide".
+- box_office_record: "record d'entrées", "plus gros succès de l'année", "film le plus vu".
+- cult: "film culte", "statut culte", "devenu culte".
+- notoriously_bad: "nanar", "navet", "l'un des pires films de l'histoire".
+- reappraised: "réévalué", "réhabilité", "redécouvert", "considéré aujourd'hui comme un classique" after a poor first reception.
+- controversial: "polémique", "controverse", "scandale", "boycott", "procès".
+- banned and censored: "interdit", "censuré", "coupes exigées". An age rating of the French board ("interdit aux moins de 12, 16 ou 18 ans") or of another board is neither a ban nor cuts: no label, unless the text says the film was cut or refused a release.
+
+French press only
+French pages often describe the reception by the French press ("la critique française", "en France"). Give the critics verdict as usual, and set "detail" to "in France" when the text limits the verdict to the French press."""
+
 SCHEMA = {
     "type": "object",
     "properties": {
