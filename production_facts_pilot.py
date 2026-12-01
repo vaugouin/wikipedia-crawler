@@ -119,6 +119,14 @@ SYSTEM_V2 = SYSTEM.replace(
     "- reshoots: the text says scenes were reshot, or additional photography took place after the main shoot.",
     "- reshoots: the text says scenes were reshot, or additional photography took place after the main shoot. Re-editing, cuts after a test screening or rewrites alone are not reshoots."
 )
+# Prompt v3, after the judge pass of 2026-12-01 (Opus 5.5 on 50 films of sample A: Haiku v2 92 %
+# precise, 76 % recall; Sonnet 79 %, 87 %). Half of Haiku's misses were cast_instead rows, the actor
+# who finally played the role: already in the credits, so the status goes, and the name of who took
+# the role becomes a field of the candidate row ("taken_by"), which keeps the pair for "who was
+# first cast as Marty McFly". The other rules answer the judge's findings: retakes during the shoot
+# are not reshoots, a shoot that stopped for good is not a pause, "reported as starring" then absent
+# is replaced, a single incident is not a troubled production.
+
 assert SYSTEM_V2.count("Actors and voice actors only") == 1 and "Animals are not people" in SYSTEM_V2 \
     and "are not accidents" in SYSTEM_V2 and "alone are not reshoots" in SYSTEM_V2
 
@@ -142,6 +150,34 @@ SCHEMA = {
     "required": ["casting", "events"],
     "additionalProperties": False,
 }
+
+SYSTEM_V3 = SYSTEM_V2.replace(
+    "  - cast_instead: the person who finally played the role, only when the text states it in the same passage as one of the rows above (\"the role went to X instead\"). Never list the regular cast otherwise.\n",
+    "- taken_by: the name of the person who finally played the role, when the text says so in the same passage (\"the role went to X instead\", \"X replaced Y\"); an empty string otherwise. The person who finally played the role never gets a row of their own.\n"
+).replace(
+    "- status, one of:",
+    "- status, one of (the person who finally played the role is not a status, see taken_by):"
+).replace(
+    "\"Attached\", \"set to star\", \"announced\", \"cast\" or \"signed\", and then the person is not in the film: replaced.",
+    "\"Attached\", \"set to star\", \"announced\", \"reported as starring\", \"cast\" or \"signed\", and then the person is not in the film: replaced."
+).replace(
+    "Re-editing, cuts after a test screening or rewrites alone are not reshoots.",
+    "Additional filming after the main shoot counts (\"shoot an additional sequence\", \"returned to film\", patchwork filming). Retakes during the main shoot, re-editing, cuts after a test screening or rewrites alone are not reshoots."
+).replace(
+    "- production_halted: filming was suspended or shut down for a time.",
+    "- production_halted: filming was suspended for a time and then resumed. A shoot or a project that stopped for good, or a pause in post-production, is not a halt."
+).replace(
+    "- troubled_production: the text calls the production troubled, difficult, chaotic or plagued by problems, or describes conflicts that disrupted the shoot. One difficult scene is not enough.",
+    "- troubled_production: the text calls the production as a whole troubled, difficult, chaotic or plagued by problems, or describes conflicts that disrupted the shoot. A single incident (bad weather, one disagreement, one difficult scene, a funding scare) is not enough."
+)
+assert "taken_by: the name" in SYSTEM_V3 and "reported as starring" in SYSTEM_V3 and "patchwork filming" in SYSTEM_V3 \
+    and "and then resumed" in SYSTEM_V3 and "A single incident" in SYSTEM_V3 and "cast_instead" not in SYSTEM_V3
+
+SCHEMA_V3 = json.loads(json.dumps(SCHEMA))
+_cast = SCHEMA_V3["properties"]["casting"]["items"]
+_cast["properties"]["status"]["enum"] = [s for s in STATUSES if s != "cast_instead"]
+_cast["properties"]["taken_by"] = {"type": "string"}
+_cast["required"].append("taken_by")
 
 C_SAMPLE_MAX = 150  # sample C (rare-event titles) is capped, the hash keeps the draw stable
 
