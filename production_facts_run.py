@@ -27,6 +27,7 @@ The French lead loses its infobox table ("Données clés"), as in reception_labe
 import argparse
 import json
 import os
+import re
 import time
 from collections import Counter
 
@@ -72,15 +73,39 @@ def parse(paths):
                         continue
                     seen.add(film["qid"])
                     if LANG == "fr":
-                        # The French lead opens with the infobox as a table: cast and figures, no fact.
-                        from reception_labels import strip_infobox
                         for s in film["sections"]:
                             if s["order"] == 1:
-                                s["text"] = strip_infobox(s["text"])
+                                s["text"] = strip_infobox_fr(s["text"])
                         line = json.dumps(film, ensure_ascii=False) + "\n"
                     out.write(line)
             os.remove(tmp)
     print(f"{len(seen)} films written to {FILMS}")
+
+
+def strip_infobox_fr(text):
+    """The French lead opens with the title, a caption line or two, "Données clés", the infobox as a
+    table (cast, crew, figures: no production fact) and often a line sending to the technical sheet.
+    All of it goes, up to the end of the table or of that line. reception_labels.strip_infobox
+    allows one line before "Données clés" only; the export of 2026-12-01 showed leads with two
+    ("Le Gendarme se marie", "Logo du film."), so this pass reads up to five."""
+    m = re.match(r"\A(?:[^\n]*\n){0,5}?Données clés\n+(?:\|.*\n?)+", text)
+    if not m:
+        return text
+    rest = text[m.end():]
+    end = re.search(r"(?m)^Pour plus de détails[^\n]*\n?", rest[:600])
+    return (rest[end.end():] if end else rest).strip()
+
+
+PRODUCTION_FR = re.compile(r"production|d[ée]veloppement|tournage|casting|r[ôo]les|interpr[èe]tes|acteurs|gen[èe]se|prises? de vues?")
+
+
+def by_priority(films):
+    """French pass: the films with a production section first, then those with only "Autour du film"
+    or "Anecdotes", where production facts are rarer; --max then cuts the less useful ones."""
+    if LANG == "en":
+        return films
+    return sorted(films, key=lambda f: 0 if any(s["order"] != 1 and PRODUCTION_FR.search(s["title"].lower())
+                                                 for s in f["sections"]) else 1)
 
 
 def load_films():
@@ -91,7 +116,7 @@ def load_films():
 def submit(envfile, max_films=None):
     from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
     from anthropic.types.messages.batch_create_params import Request
-    films = load_films()
+    films = by_priority(load_films())
     if max_films:
         films = films[:max_films]
     done = json.load(open(BATCHES)) if os.path.exists(BATCHES) else []
