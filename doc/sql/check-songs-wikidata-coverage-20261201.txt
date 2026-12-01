@@ -1,0 +1,146 @@
+-- check-songs-wikidata-coverage.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-01 15:31:28 +0100
+--
++--------------+---------+
+| CONE         | CLASSES |
++--------------+---------+
+| album        |      86 |
+| musical_work |     894 |
+| single       |      35 |
+| song         |     859 |
++--------------+---------+
++--------------+-------+---------------+
+| CONE         | ITEMS | IN_ITEM_TABLE |
++--------------+-------+---------------+
+| album        | 15641 |         11235 |
+| musical_work | 10376 |         10264 |
+| single       |  5317 |          5270 |
+| song         |  1488 |          1455 |
++--------------+-------+---------------+
++--------+-------------+--------------------------------------+--------------+------------+----------+---------+
+| CONE   | ID_PROPERTY | PROPERTY_LABEL                       | SUBJECT_KIND | STATEMENTS | SUBJECTS | TARGETS |
++--------+-------------+--------------------------------------+--------------+------------+----------+---------+
+| album  | P406        | soundtrack release                   | movie        |       2942 |     2773 |    2921 |
+| album  | P361        | part of                              | other        |       1740 |     1437 |     693 |
+| album  | P155        | follows                              | movie        |       1519 |     1513 |    1484 |
+| album  | P156        | followed by                          | movie        |       1499 |     1490 |    1472 |
+| album  | P800        | notable work                         | person       |       1115 |      479 |    1096 |
+| album  | P527        | has part(s)                          | other        |       1075 |      331 |     958 |
+| album  | P406        | soundtrack release                   | serie        |        790 |      544 |     789 |
+| album  | P1889       | different from                       | movie        |        503 |      488 |     495 |
+| album  | P1346       | winner                               | other        |        171 |       46 |     169 |
+| album  | P1889       | different from                       | serie        |        128 |      126 |     128 |
+| album  | P406        | soundtrack release                   | other        |        115 |      101 |     113 |
+| album  | P1889       | different from                       | other        |         86 |       85 |      86 |
+| album  | P1433       | published in                         | movie        |         52 |       52 |      13 |
+| album  | P361        | part of                              | movie        |         49 |       44 |      43 |
+| album  | P1441       | present in work                      | other        |         35 |       30 |      26 |
+| album  | P4330       | contains                             | movie        |         33 |        9 |      33 |
+| album  | P144        | based on                             | movie        |         27 |       26 |      27 |
+| album  | P1889       | different from                       | person       |         22 |       22 |      22 |
+| album  | P4969       | derivative work                      | other        |         19 |        9 |      19 |
+| album  | P463        | member of                            | person       |         18 |       17 |      18 |
+| album  | P921        | main subject                         | movie        |         16 |       16 |      16 |
+| album  | P4969       | derivative work                      | movie        |         14 |       14 |      14 |
+| album  | P2670       | has part(s) of the class             | movie        |         13 |        5 |      12 |
+| album  | P138        | named after                          | movie        |         13 |       13 |      13 |
+| album  | P138        | named after                          | other        |         13 |       13 |      13 |
+| album  | P3919       | contributed to creative work         | person       |         12 |       10 |      10 |
+| album  | P942        | theme music                          | serie        |         10 |        9 |      10 |
+| album  | P13602      | single taken from the album or EP    | movie        |         10 |       10 |      10 |
+| album  | P358        | discography                          | person       |          9 |        5 |       9 |
+| album  | P1344       | participant in                       | person       |          7 |        5 |       5 |
+| album  | P361        | part of                              | serie        |          6 |        6 |       6 |
+| album  | P9237       | reissue of                           | movie        |          5 |        5 |       5 |
+| single | P800        | notable work                         | person       |       1185 |      622 |    1107 |
+| single | P406        | soundtrack release                   | movie        |        235 |      211 |     234 |
+| single | P1889       | different from                       | movie        |        231 |      229 |     228 |
+| single | P942        | theme music                          | serie        |        215 |      169 |     214 |
+| single | P1889       | different from                       | serie        |         81 |       80 |      81 |
+| single | P942        | theme music                          | movie        |         75 |       71 |      72 |
+| single | P406        | soundtrack release                   | serie        |         72 |       57 |      70 |
+| single | P1346       | winner                               | other        |         68 |       51 |      64 |
+| single | P138        | named after                          | other        |         63 |       63 |      59 |
+| single | P2550       | recording or performance of          | movie        |         60 |       60 |      59 |
+| single | P10664      | featured track(s)                    | other        |         39 |       33 |      35 |
+| single | P942        | theme music                          | other        |         37 |       30 |      33 |
+| single | P10664      | featured track(s)                    | movie        |         31 |       24 |      31 |
+| single | P800        | notable work                         | other        |         28 |       12 |      26 |
+| single | P527        | has part(s)                          | other        |         28 |       14 |      27 |
+| single | P155        | follows                              | movie        |         27 |       27 |      27 |
+| single | P710        | participant                          | serie        |         27 |        2 |      27 |
+| single | P1889       | different from                       | other        |         24 |       24 |      24 |
+| single | P1441       | present in work                      | other        |         24 |       14 |      10 |
+| single | P658        | tracklist                            | movie        |         22 |       12 |      22 |
+| single | P156        | followed by                          | movie        |         21 |       21 |      21 |
+| single | P144        | based on                             | movie        |         17 |       17 |      16 |
+| single | P8371       | references work, tradition or theory | other        |         15 |       14 |      15 |
+| single | P138        | named after                          | movie        |         12 |       12 |      12 |
+| single | P1889       | different from                       | person       |         11 |       11 |      11 |
+| single | P406        | soundtrack release                   | other        |         11 |        4 |      11 |
+| single | P527        | has part(s)                          | person       |         10 |        1 |      10 |
+| single | P10664      | featured track(s)                    | serie        |          9 |        7 |       9 |
+| single | P921        | main subject                         | movie        |          7 |        7 |       7 |
+| single | P9234       | supplement to                        | movie        |          7 |        7 |       7 |
+| song   | P800        | notable work                         | person       |        354 |      283 |     327 |
+| song   | P1889       | different from                       | movie        |         49 |       49 |      49 |
+| song   | P942        | theme music                          | serie        |         45 |       44 |      44 |
+| song   | P1346       | winner                               | other        |         41 |       37 |      37 |
+| song   | P527        | has part(s)                          | other        |         36 |       19 |      35 |
+| song   | P85         | anthem                               | person       |         31 |       31 |      15 |
+| song   | P2550       | recording or performance of          | movie        |         28 |       28 |      27 |
+| song   | P138        | named after                          | other        |         22 |       22 |      21 |
+| song   | P942        | theme music                          | movie        |         17 |       16 |      15 |
+| song   | P1441       | present in work                      | other        |         17 |       16 |      14 |
+| song   | P710        | participant                          | serie        |         17 |        2 |      17 |
+| song   | P1889       | different from                       | serie        |         14 |       14 |      14 |
+| song   | P144        | based on                             | movie        |         13 |       13 |      13 |
+| song   | P10664      | featured track(s)                    | other        |         13 |       12 |      11 |
+| song   | P6166       | quotes work                          | movie        |         13 |       10 |      10 |
+| song   | P941        | inspired by                          | other        |         12 |       12 |       9 |
+| song   | P8371       | references work, tradition or theory | other        |          9 |        9 |       7 |
+| song   | P10664      | featured track(s)                    | movie        |          8 |        7 |       8 |
+| song   | P138        | named after                          | movie        |          8 |        8 |       8 |
+| song   | P9793       | setlist                              | person       |          7 |        1 |       7 |
+| song   | P658        | tracklist                            | movie        |          6 |        5 |       6 |
+| song   | P921        | main subject                         | movie        |          5 |        5 |       5 |
+| song   | P155        | follows                              | movie        |          5 |        5 |       5 |
++--------+-------------+--------------------------------------+--------------+------------+----------+---------+
++-------------+-----------+-----------+----------+
+| ID_PROPERTY | ON_MOVIES | ON_SERIES | SUBJECTS |
++-------------+-----------+-----------+----------+
+| P406        |      3254 |       901 |     3655 |
+| P86         |    117630 |     12289 |   125364 |
++-------------+-----------+-----------+----------+
++-----------+------+-------+--------+----------+------------------+------------------------+---------------+----------------+---------------+---------------+----------------------+
+| ITEM_TYPE | LANG | PAGES | LINKS  | RESOLVED | DISTINCT_TARGETS | SONG_OR_SINGLE_TARGETS | ALBUM_TARGETS | PERSON_TARGETS | MOVIE_TARGETS | IN_ITEM_TABLE | IN_NO_WIKIDATA_TABLE |
++-----------+------+-------+--------+----------+------------------+------------------------+---------------+----------------+---------------+---------------+----------------------+
+| movie     | en   | 28865 | 305278 |   294392 |            56586 |                    784 |           648 |          19326 |          8007 |         11321 |                17478 |
+| movie     | fr   |  5829 |  76559 |    68084 |            18997 |                    440 |           110 |           8182 |          1428 |          5639 |                 3598 |
+| serie     | en   |  4245 |  45131 |    39799 |            17230 |                    379 |           163 |           7082 |           357 |          4998 |                 4252 |
+| serie     | fr   |   714 |   8613 |     7433 |             4155 |                    110 |            17 |           1767 |            99 |          1521 |                  586 |
++-----------+------+-------+--------+----------+------------------+------------------------+---------------+----------------+---------------+---------------+----------------------+
++----------+----------------------------+-------+
+| TARGET   | LABEL_EN                   | WORKS |
++----------+----------------------------+-------+
+| Q172152  | Stille Nacht Heilige Nacht |    40 |
+| Q41180   | La Marseillaise            |    28 |
+| Q733940  | Yankee Doodle              |    21 |
+| Q3276876 | Magic Carpet Ride          |    17 |
+| Q44696   | The Star-Spangled Banner   |    16 |
+| Q546425  | In the Air Tonight         |    15 |
+| Q581952  | Space Oddity               |    15 |
+| Q1777153 | Gimme Some Lovin'          |    15 |
+| Q2716897 | Cha-La Head-Cha-La         |    13 |
+| Q572709  | You Really Got Me          |    11 |
+| Q176544  | California Girls           |    11 |
+| Q225027  | Wild Thing                 |    11 |
+| Q2667755 | (Don't Fear) The Reaper    |    10 |
+| Q3747882 | For Once in My Life        |    10 |
+| Q210218  | Beat It                    |    10 |
+| Q842176  | Good Vibrations            |    10 |
+| Q901366  | Three Little Birds         |     9 |
+| Q1469717 | La donna è mobile          |     9 |
+| Q41545   | Ode to Joy                 |     9 |
+| Q3272484 | 20th Century Boy           |     9 |
++----------+----------------------------+-------+
