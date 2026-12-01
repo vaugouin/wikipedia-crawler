@@ -17,6 +17,9 @@ page resolves, and what the full run would cost.
     uv run --with anthropic python production_facts_pilot.py fetch haiku-think    # waits for the batch, saves the answers
     uv run --with anthropic python production_facts_pilot.py fetch sonnet
     uv run --with anthropic python production_facts_pilot.py report haiku-think,sonnet
+    uv run --with anthropic python production_facts_pilot.py submit haiku-v2      # prompt v2, on the films where the two disagreed
+    uv run --with anthropic python production_facts_pilot.py fetch haiku-v2
+    uv run --with anthropic python production_facts_pilot.py report haiku-v2,sonnet
 
 ANTHROPIC_API_KEY is read from the environment, else from the file named by --env.
 Work files go to dumpdata/production-pilot/ (git-ignored).
@@ -45,6 +48,9 @@ MODELS = {
                     "max_tokens": 10000, "price": (0.10, 0.50)},
     "sonnet": {"id": "claude-sonnet-5-5", "thinking": None, "effort": "medium",
                "max_tokens": 10000, "price": (2.00, 10.00)},
+    # Prompt v2 (SYSTEM_V2), run on the films where haiku-think and sonnet disagreed.
+    "haiku-v2": {"id": "claude-haiku-5-5", "thinking": None, "effort": "high",
+                 "max_tokens": 10000, "price": (0.10, 0.50), "prompt": "v2"},
 }
 
 STATUSES = ["offered", "declined", "auditioned", "considered", "replaced", "cast_instead"]
@@ -88,6 +94,33 @@ Production events ("events")
 - shot_in_sequence: the text says the film was shot in chronological order.
 - practical_effects: the text stresses that effects or stunts were done for real, without computer-generated imagery.
 "detail" is a few words or an empty string. One row per event code, the clearest clause."""
+
+# Prompt v2, after the pilot of 2026-12-01 (699 films, Haiku 5.5 against Sonnet 5.5). The errors
+# read in the disagreements: animals counted as a death on set (The Hobbit), animators and directors
+# listed as casting (Dumbo, Ridley Scott on Conan), a role in another film (Billy Crystal and Buzz
+# Lightyear under Monsters, Inc.; Zac Efron and Footloose), a negation read as a fact ("was never
+# offered to Peter Cushing"), a hurricane counted as an accident, "set to star" filed now as
+# considered, now as replaced. Each rule below answers one of them.
+SYSTEM_V2 = SYSTEM.replace(
+    "- The people who played their role as released are not candidates. A director or writer attached to the film is not a casting candidate (see director_replaced).",
+    """- The people who played their role as released are not candidates.
+- Actors and voice actors only. A director, writer, producer, composer or animator who was approached, attached or replaced is never a casting row (a director who left goes to director_replaced, the others nowhere).
+- The role must be a role in this film. A role the person turned down in another film to make this one, or a role in a sequel, a remake or an earlier version, gives no row.
+- A negation gives no row: "the role was never offered to X", "X was not considered" state that nothing happened.
+- When the text gives a list of names for one role ("X, Y and Z were considered for the part"), give one row per name.
+- "Attached", "set to star", "announced", "cast" or "signed", and then the person is not in the film: replaced. "In talks", "approached", "wanted", "had in mind", "on the shortlist": considered, unless the text says the person turned it down (declined)."""
+).replace(
+    "- accident_on_set: someone was injured during filming. \"detail\": who, in a few words.",
+    "- accident_on_set: a person (cast or crew) was injured during filming. Damage to sets or equipment, weather, illness and overwork are not accidents. \"detail\": who, in a few words."
+).replace(
+    "- death_on_set: someone died during production, on set or because of the shoot. \"detail\": who.",
+    "- death_on_set: a person (cast or crew) died during production, on set or because of the shoot. Animals are not people: the death of animals gives no row. \"detail\": who."
+).replace(
+    "- reshoots: the text says scenes were reshot, or additional photography took place after the main shoot.",
+    "- reshoots: the text says scenes were reshot, or additional photography took place after the main shoot. Re-editing, cuts after a test screening or rewrites alone are not reshoots."
+)
+assert SYSTEM_V2.count("Actors and voice actors only") == 1 and "Animals are not people" in SYSTEM_V2 \
+    and "are not accidents" in SYSTEM_V2 and "alone are not reshoots" in SYSTEM_V2
 
 SCHEMA = {
     "type": "object",
@@ -196,9 +229,15 @@ def submit(name, envfile):
     from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
     from anthropic.types.messages.batch_create_params import Request
     cfg = MODELS[name]
+    system = SYSTEM_V2 if cfg.get("prompt") == "v2" else SYSTEM
+    films = load_films()
+    if cfg.get("prompt") == "v2":
+        # The rerun reads only the films where the two first models disagreed.
+        subset = disagreements("haiku-think", "sonnet")
+        films = [f for f in films if f["qid"] in subset]
     requests = []
-    for film in load_films():
-        params = dict(model=cfg["id"], max_tokens=cfg["max_tokens"], system=SYSTEM,
+    for film in films:
+        params = dict(model=cfg["id"], max_tokens=cfg["max_tokens"], system=system,
                       output_config={"effort": cfg["effort"], "format": {"type": "json_schema", "schema": SCHEMA}},
                       messages=[{"role": "user", "content": film_text(film)}])
         if cfg["thinking"]:
@@ -270,6 +309,23 @@ def resolved(person, links):
         return True
     last = p.split(" ")[-1]
     return sum(1 for a in anchors if a.split(" ")[-1] == last) == 1
+
+
+def disagreements(first, second):
+    """Qids of the films where the two models' checked rows differ (casting persons and statuses,
+    or event codes)."""
+    films = {f["qid"]: f for f in load_films()}
+    a, b = load_answers(first), load_answers(second)
+    out = set()
+    for q in set(a) & set(b):
+        if "answer" not in a[q] or "answer" not in b[q]:
+            out.add(q)
+            continue
+        ca, ea, _ = checked(films[q], a[q]["answer"])
+        cb, eb, _ = checked(films[q], b[q]["answer"])
+        if set(ca) != set(cb) or set(ea) != set(eb):
+            out.add(q)
+    return out
 
 
 def load_answers(name):
