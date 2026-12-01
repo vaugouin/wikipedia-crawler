@@ -63,7 +63,11 @@ Versions ("versions"), one row per version:
 - runtime_minutes: the length of that version in minutes when the text gives it, else null (convert "2 hours 15 minutes" to 135).
 - year: the year of that version's release when the text gives it, else null.
 - detail: a few words (where, by whom, what changed), or an empty string.
-- A plain DVD or Blu-ray release of the same film is not a version. Only versions that differ in content or picture.""",
+- A plain DVD or Blu-ray release of the same film is not a version. Only versions that differ in content or picture.
+- Read the lead too: when it gives two running times ("114 minutes, 120 minutes (extended edition)"), give one row per version with its runtime (here theatrical and extended).
+- A version made for another country with a different length or edit ("Japanese version, 102 minutes; English version, 89 minutes", an international cut) is re_edited, with the country in detail and its runtime.
+- A segment of the film released on its own in cinemas is re_edited, with the segment in detail.
+- A new restoration or remaster (4K, HDR master) is restored, whether the text says it was released or announced, with the year.""",
 }
 
 SCHEMAS = {
