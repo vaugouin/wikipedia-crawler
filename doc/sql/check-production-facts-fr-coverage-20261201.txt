@@ -1,0 +1,132 @@
+-- check-production-facts-fr-coverage.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-01 21:37:43 +0100
+--
++---------------------------------------------+-------+
+| TITLE                                       | N     |
++---------------------------------------------+-------+
+| fiche technique                             | 81458 |
+| distribution                                | 77010 |
+| synopsis                                    | 69531 |
+| liens externes                              | 66091 |
+| voir aussi                                  | 15998 |
+| notes et références                         | 10108 |
+| distinctions                                |  9591 |
+| autour du film                              |  8859 |
+| production                                  |  7666 |
+| production - tournage                       |  5321 |
+| distinctions - récompenses                  |  4153 |
+| accueil                                     |  3819 |
+| distinctions - nominations                  |  3632 |
+| accueil - box-office                        |  3321 |
+| annexes - liens externes                    |  3166 |
+| accueil - accueil critique                  |  2407 |
+| production - attribution des rôles          |  2370 |
+| annexes - articles connexes                 |  2315 |
+| production - genèse et développement        |  2185 |
+| références                                  |  1877 |
+| récompenses                                 |  1637 |
+| bande originale                             |  1613 |
+| bibliographie                               |  1592 |
+| production - musique                        |  1427 |
+| commentaires                                |  1382 |
+| analyse                                     |  1279 |
+| musique                                     |  1220 |
+| articles connexes                           |  1200 |
+| accueil critique                            |  1116 |
+| production - développement                  |  1048 |
+| distribution - voix originales              |  1034 |
+| tournage                                    |  1026 |
+| distribution - voix françaises              |  1011 |
+| annexes - bibliographie                     |   982 |
+| lien externe                                |   981 |
+| distinctions - sélections                   |   949 |
+| accueil - critique                          |   941 |
+| récompenses et distinctions                 |   879 |
+| sortie                                      |   874 |
+| réception                                   |   856 |
+| box-office                                  |   805 |
+| distinction                                 |   774 |
+| commentaire                                 |   732 |
+| résumé                                      |   681 |
+| sortie et accueil                           |   673 |
+| à noter                                     |   654 |
+| distinctions - récompense                   |   645 |
+| accueil - critiques                         |   607 |
+| sortie et accueil - box-office              |   603 |
+| réception critique                          |   573 |
+| distinctions - nominations et sélections    |   543 |
+| distinctions - sélection                    |   518 |
+| suite                                       |   466 |
+| editions en vidéo                           |   466 |
+| critiques                                   |   457 |
+| production - bande originale                |   430 |
+| récompense                                  |   412 |
+| accueil - sortie                            |   406 |
+| distinctions - nomination                   |   367 |
+| exploitation                                |   363 |
+| lieux de tournage                           |   359 |
+| sortie - accueil critique                   |   359 |
+| postérité                                   |   350 |
+| critique                                    |   316 |
+| sortie et accueil - critique                |   314 |
+| distribution - voix québécoises             |   307 |
+| anecdotes                                   |   304 |
+| source de la traduction                     |   299 |
+| production - lieux de tournage              |   295 |
+| sortie et accueil - accueil critique        |   293 |
+| production - genèse                         |   291 |
+| production - scénario                       |   286 |
+| chansons du film                            |   278 |
+| sélection                                   |   278 |
+| sélections                                  |   273 |
+| diffusion                                   |   270 |
+| production - choix des interprètes          |   261 |
+| histoire                                    |   260 |
+| production - casting                        |   253 |
+| dvd                                         |   248 |
+| box office                                  |   247 |
+| récompenses et distinctions - nominations   |   232 |
+| contexte                                    |   227 |
+| article connexe                             |   224 |
+| nominations                                 |   222 |
+| analyse - références à d'autres œuvres      |   217 |
+| accueil - réception critique                |   213 |
+| personnages                                 |   207 |
+| distinction - sélection                     |   207 |
+| prix                                        |   205 |
+| crédit d'auteurs                            |   202 |
+| voix françaises                             |   197 |
+| accueil - box office                        |   195 |
+| sorties cinéma                              |   189 |
+| suites                                      |   186 |
+| source de traduction                        |   182 |
+| réception - box-office                      |   176 |
+| titre en différentes langues                |   176 |
+| sortie vidéo                                |   175 |
+| accueil - distinctions                      |   172 |
+| remake                                      |   169 |
+| origine et production                       |   161 |
+| sortie et accueil - dates de sortie         |   155 |
+| voix originales                             |   152 |
+| production - distribution des rôles         |   147 |
+| doublage                                    |   146 |
+| à propos du film                            |   143 |
+| exploitation - accueil critique             |   143 |
+| sortie - box-office                         |   143 |
+| sources                                     |   143 |
+| récompenses et nominations                  |   141 |
+| article annexe                              |   136 |
+| nominations et récompenses                  |   132 |
+| accueil - promotion                         |   129 |
+| distinction - récompense                    |   128 |
+| pour approfondir - liens externes           |   121 |
+| récompenses et distinctions - récompenses   |   119 |
+| sorties vidéo                               |   119 |
+| annexes - article connexe                   |   119 |
+| distinction - nomination                    |   118 |
++---------------------------------------------+-------+
++----------+-------------------------+----------------------+
+| FR_PAGES | FR_PAGES_NOT_READ_IN_EN | CHARS_NOT_READ_IN_EN |
++----------+-------------------------+----------------------+
+|    16136 |                    5995 |              6492125 |
++----------+-------------------------+----------------------+

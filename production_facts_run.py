@@ -13,6 +13,15 @@ route 2) and a load step, written once the tables exist; the answers wait in dum
     uv run --no-project python production_facts_run.py summary
 
 Work files go to dumpdata/production-run/ (git-ignored).
+
+French pass (--lang fr, 2026-12-01): the French movie pages the English pass did not read
+(doc/sql/export-production-facts-text-fr-movie.sql), prompt v3 in its French variant (SYSTEM_V3_FR:
+French wordings, quotes copied in French, detail in English), work files in
+dumpdata/production-run-fr/, load in doc/sql/load-production-facts-fr.sql (French only adds, see sql()).
+The French lead loses its infobox table ("Données clés"), as in reception_labels.py.
+
+    uv run --no-project python production_facts_run.py --lang fr parse dumpdata/production-run-fr/export-fr.txt
+    uv run --no-project --with anthropic python production_facts_run.py --lang fr submit --max 6000
 """
 
 import argparse
@@ -29,6 +38,21 @@ BATCHES = os.path.join(WORKDIR, "batches.json")
 PER_BATCH = 5000    # requests per batch: the API caps a batch at 100,000 requests or 256 MB, and a request weighs up to about 25 KB
 MODEL = pilot.MODELS["haiku-v2"]  # Haiku 5.5, adaptive thinking, effort high; the prompt is v3 below
 PROMPT_VERSION = "v3"
+LANG = "en"
+SYSTEM = pilot.SYSTEM_V3
+
+
+def set_lang(lang):
+    """Work folder, prompt and version of one language; English keeps the paths of the first run."""
+    global LANG, WORKDIR, FILMS, BATCHES, SYSTEM, PROMPT_VERSION
+    LANG = lang
+    if lang == "en":
+        return
+    WORKDIR = os.path.join("dumpdata", f"production-run-{lang}")
+    FILMS = os.path.join(WORKDIR, f"films-{lang}-movie.jsonl")
+    BATCHES = os.path.join(WORKDIR, "batches.json")
+    SYSTEM = {"fr": pilot.SYSTEM_V3_FR}[lang]
+    PROMPT_VERSION = f"v3-{lang}"
 
 
 def parse(paths):
@@ -47,6 +71,13 @@ def parse(paths):
                     if film["qid"] in seen:
                         continue
                     seen.add(film["qid"])
+                    if LANG == "fr":
+                        # The French lead opens with the infobox as a table: cast and figures, no fact.
+                        from reception_labels import strip_infobox
+                        for s in film["sections"]:
+                            if s["order"] == 1:
+                                s["text"] = strip_infobox(s["text"])
+                        line = json.dumps(film, ensure_ascii=False) + "\n"
                     out.write(line)
             os.remove(tmp)
     print(f"{len(seen)} films written to {FILMS}")
@@ -57,16 +88,18 @@ def load_films():
         return [json.loads(line) for line in fh]
 
 
-def submit(envfile):
+def submit(envfile, max_films=None):
     from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
     from anthropic.types.messages.batch_create_params import Request
     films = load_films()
+    if max_films:
+        films = films[:max_films]
     done = json.load(open(BATCHES)) if os.path.exists(BATCHES) else []
     start = sum(b["count"] for b in done)
     c = pilot.client(envfile)
     # The system prompt is the same for every request: marked for caching, so the requests a batch
     # serves while the cache is warm pay the cache-read price for it.
-    system = [{"type": "text", "text": pilot.SYSTEM_V3, "cache_control": {"type": "ephemeral"}}]
+    system = [{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}]
     for i in range(start, len(films), PER_BATCH):
         chunk = films[i:i + PER_BATCH]
         requests = []
@@ -277,16 +310,19 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("command", choices=["parse", "submit", "fetch", "summary", "sql"])
     ap.add_argument("paths", nargs="*", help="export result files, for parse")
+    ap.add_argument("--lang", default="en", choices=["en", "fr"])
+    ap.add_argument("--max", type=int, default=None, help="submit: the first N films only (budget)")
     ap.add_argument("--env", default=os.path.join("..", "fastapi-text2sql", ".env"),
                     help="file holding ANTHROPIC_API_KEY when the environment does not")
     args = ap.parse_args()
+    set_lang(args.lang)
     if args.command == "parse":
         parse(args.paths)
     elif args.command == "submit":
-        submit(args.env)
+        submit(args.env, args.max)
     elif args.command == "fetch":
         fetch(args.env)
     elif args.command == "sql":
-        sql(args.paths[0] if args.paths else os.path.join("doc", "sql", "load-production-facts-en.sql"))
+        sql(args.paths[0] if args.paths else os.path.join("doc", "sql", f"load-production-facts-{LANG}.sql"), LANG)
     else:
         summary()

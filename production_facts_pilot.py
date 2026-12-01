@@ -173,6 +173,39 @@ SYSTEM_V3 = SYSTEM_V2.replace(
 assert "taken_by: the name" in SYSTEM_V3 and "reported as starring" in SYSTEM_V3 and "patchwork filming" in SYSTEM_V3 \
     and "and then resumed" in SYSTEM_V3 and "A single incident" in SYSTEM_V3 and "cast_instead" not in SYSTEM_V3
 
+# Prompt v3, French variant (2026-12-01), for the French movie pages that the English pass did not
+# read. Same codes, same rules; the text is French, so the quote is copied in French, the names
+# and the role as the French text writes them, and the detail is written in English like the
+# English rows. The French wordings below are those the codes must catch.
+SYSTEM_V3_FR = SYSTEM_V3.replace(
+    "You read the production history of a film in its English Wikipedia article.",
+    "You read the production history of a film in its French Wikipedia article."
+).replace(
+    "- For every row, give in \"quote\" the exact clause from the text that states it, copied word for word, without ellipsis and without correction. One clause is enough.",
+    "- For every row, give in \"quote\" the exact clause from the text that states it, copied word for word in French, without translation, without ellipsis and without correction. One clause is enough.\n- The text is in French. Write \"person\", \"character\" and \"taken_by\" as the French text writes them, and \"detail\" in English."
+) + """
+
+French wordings
+- declined: "a refusé le rôle", "a décliné l'offre", "a dû renoncer au rôle", "n'était pas disponible", "pour cause d'emploi du temps".
+- offered: "le rôle a été proposé à", "on proposa le rôle à", without what came of it.
+- considered: "pressenti", "envisagé", "le réalisateur pensait à", "avait été approché", "était en discussion", "en lice", "le choix s'était porté sur", and the person is not in the film.
+- auditioned: "a passé une audition", "a auditionné", "a fait des essais", "bout d'essai", and did not get the role.
+- replaced: "devait jouer", "devait interpréter", "était prévu", "avait été engagé", "avait signé", "a été remplacé par", "a été renvoyé", and the person is not in the film. "Le rôle revient finalement à X", "X le remplace": X goes to taken_by.
+- "Autour du film" and "Anecdotes" sections mix production facts with trivia: read only the production facts, never the release, the box office or the cast list.
+- reshoots: "scènes retournées", "retournages", "tournage de scènes supplémentaires" after the main shoot.
+- director_replaced: "remplacé à la réalisation", "a quitté le projet" (a director), "reprend la réalisation".
+- uncredited_director: "non crédité", "sans être crédité" for a director.
+- troubled_production: "tournage difficile", "tournage chaotique", "tournage mouvementé", for the production as a whole.
+- development_hell: "des années de développement", "projet longtemps resté dans les cartons", "longue gestation".
+- production_halted: "tournage interrompu", "tournage suspendu", and then resumed.
+- accident_on_set: "blessé pendant le tournage", "accident de tournage".
+- death_on_set: "mort pendant le tournage", "décédé pendant le tournage".
+- over_budget: "dépassement de budget", "dépassements budgétaires", "retard sur le planning".
+- improvised_dialogue: "improvisé", "improvisation" for dialogue or a scene.
+- shot_in_sequence: "tourné dans l'ordre chronologique".
+- practical_effects: "sans effets numériques", "cascades réelles", "effets mécaniques"."""
+assert "French Wikipedia article" in SYSTEM_V3_FR and "copied word for word in French" in SYSTEM_V3_FR
+
 SCHEMA_V3 = json.loads(json.dumps(SCHEMA))
 _cast = SCHEMA_V3["properties"]["casting"]["items"]
 _cast["properties"]["status"]["enum"] = [s for s in STATUSES if s != "cast_instead"]
