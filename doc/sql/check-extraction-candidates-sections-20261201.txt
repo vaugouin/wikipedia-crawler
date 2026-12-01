@@ -1,0 +1,548 @@
+-- check-extraction-candidates-sections.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-01 15:08:37 +0100
+--
++-----------+------+--------+
+| ITEM_TYPE | LANG | PAGES  |
++-----------+------+--------+
+| movie     | en   | 162057 |
+| movie     | fr   |  86521 |
+| serie     | en   |  36172 |
+| serie     | fr   |  12794 |
++-----------+------+--------+
++------------+-----------+------+----------+-------+-------------+----------------+
+| FAM        | ITEM_TYPE | LANG | SECTIONS | PAGES | TOTAL_CHARS | CHARS_PER_PAGE |
++------------+-----------+------+----------+-------+-------------+----------------+
+| casting    | movie     | en   |     5179 |  5153 |     7365873 |           1429 |
+| casting    | movie     | fr   |     3350 |  3342 |     3651909 |           1093 |
+| casting    | serie     | en   |     2880 |  2724 |     3524810 |           1294 |
+| casting    | serie     | fr   |     1415 |  1331 |     1582497 |           1189 |
+| influence  | movie     | en   |    13042 | 10805 |    13671305 |           1265 |
+| influence  | movie     | fr   |    14420 | 13154 |     9595306 |            729 |
+| influence  | serie     | en   |     3139 |  2597 |     3843843 |           1480 |
+| influence  | serie     | fr   |     3248 |  3011 |     3655465 |           1214 |
+| production | movie     | en   |    82883 | 59920 |    89593872 |           1495 |
+| production | movie     | fr   |    27982 | 16089 |    29740542 |           1849 |
+| production | serie     | en   |    23096 | 14018 |    30174192 |           2153 |
+| production | serie     | fr   |     9632 |  4620 |    11136290 |           2410 |
+| songs      | movie     | en   |    33991 | 30663 |    31925814 |           1041 |
+| songs      | movie     | fr   |     6984 |  6337 |     8399573 |           1325 |
+| songs      | serie     | en   |     8216 |  4695 |     6951796 |           1481 |
+| songs      | serie     | fr   |     1103 |   868 |     1307881 |           1507 |
+| versions   | movie     | en   |    15724 | 14603 |     8618106 |            590 |
+| versions   | movie     | fr   |     1977 |  1728 |     1421552 |            823 |
+| versions   | serie     | en   |     6525 |  5195 |     6913126 |           1331 |
+| versions   | serie     | fr   |     1883 |  1593 |     1274447 |            800 |
++------------+-----------+------+----------+-------+-------------+----------------+
++------------+---------+---------+------------+
+| FAM        | EN_ONLY | FR_ONLY | BOTH_LANGS |
++------------+---------+---------+------------+
+| casting    |    4132 |    2321 |       1021 |
+| influence  |    9022 |   11371 |       1783 |
+| production |   49799 |    5968 |      10121 |
+| songs      |   27275 |    2949 |       3388 |
+| versions   |   13888 |    1013 |        715 |
++------------+---------+---------+------------+
++------------+-----------+------+----+-------+------------------------------------------------------------------+
+| FAM        | ITEM_TYPE | LANG | RK | N     | TITLE                                                            |
++------------+-----------+------+----+-------+------------------------------------------------------------------+
+| casting    | movie     | en   |  1 |  4354 | production - casting                                             |
+| casting    | movie     | en   |  2 |   178 | production - development and casting                             |
+| casting    | movie     | en   |  3 |   127 | production - casting and filming                                 |
+| casting    | movie     | en   |  4 |   116 | casting                                                          |
+| casting    | movie     | en   |  5 |    26 | production - writing and casting                                 |
+| casting    | movie     | en   |  6 |    26 | development - casting                                            |
+| casting    | movie     | en   |  7 |    23 | production and casting                                           |
+| casting    | movie     | en   |  8 |    17 | cast - casting                                                   |
+| casting    | movie     | en   |  9 |    17 | production - casting and crew                                    |
+| casting    | movie     | en   | 10 |    15 | cast - casting notes                                             |
+| casting    | movie     | en   | 11 |    15 | production - casting and characters                              |
+| casting    | movie     | en   | 12 |    11 | production - pre-production and casting                          |
+| casting    | movie     | en   | 13 |    10 | background - casting                                             |
+| casting    | movie     | en   | 14 |     9 | casting and production                                           |
+| casting    | movie     | en   | 15 |     9 | production notes - casting                                       |
+| casting    | movie     | en   | 16 |     7 | production - casting and recording                               |
+| casting    | movie     | en   | 17 |     7 | broadcasting                                                     |
+| casting    | movie     | en   | 18 |     7 | production history - casting                                     |
+| casting    | movie     | en   | 19 |     7 | production - casting and development                             |
+| casting    | movie     | en   | 20 |     6 | production - filming and casting                                 |
+| casting    | movie     | en   | 21 |     6 | pre-production - casting                                         |
+| casting    | movie     | en   | 22 |     4 | development and production - casting                             |
+| casting    | movie     | en   | 23 |     4 | production - script and casting                                  |
+| casting    | movie     | en   | 24 |     4 | production - casting and voice recording                         |
+| casting    | movie     | en   | 25 |     3 | production - voice casting                                       |
+| casting    | movie     | fr   |  1 |  2370 | production - attribution des rôles                               |
+| casting    | movie     | fr   |  2 |   261 | production - choix des interprètes                               |
+| casting    | movie     | fr   |  3 |   253 | production - casting                                             |
+| casting    | movie     | fr   |  4 |   147 | production - distribution des rôles                              |
+| casting    | movie     | fr   |  5 |    69 | casting                                                          |
+| casting    | movie     | fr   |  6 |    50 | production - genèse, développement et attribution des rôles      |
+| casting    | movie     | fr   |  7 |    26 | production - développement et attribution des rôles              |
+| casting    | movie     | fr   |  8 |    22 | production - choix des acteurs                                   |
+| casting    | movie     | fr   |  9 |    17 | production - développement et choix des interprètes              |
+| casting    | movie     | fr   | 10 |     9 | production et réalisation - attribution des rôles                |
+| casting    | movie     | fr   | 11 |     8 | attribution des rôles                                            |
+| casting    | movie     | fr   | 12 |     5 | production - attribution des rôles et tournage                   |
+| casting    | movie     | fr   | 13 |     4 | origine et production - choix des interprètes                    |
+| casting    | movie     | fr   | 14 |     4 | genèse du film - choix des interprètes                           |
+| casting    | movie     | fr   | 15 |     4 | production - genèse, développement et distribution des rôles     |
+| casting    | movie     | fr   | 16 |     4 | distribution des rôles                                           |
+| casting    | movie     | fr   | 17 |     4 | développement - attribution des rôles                            |
+| casting    | movie     | fr   | 18 |     4 | production - développement et distribution des rôles             |
+| casting    | movie     | fr   | 19 |     3 | origine et production - attribution des rôles                    |
+| casting    | movie     | fr   | 20 |     3 | choix des interprètes                                            |
+| casting    | movie     | fr   | 21 |     2 | production - développement et casting                            |
+| casting    | movie     | fr   | 22 |     2 | développement - casting                                          |
+| casting    | movie     | fr   | 23 |     2 | production - casting et tournage                                 |
+| casting    | movie     | fr   | 24 |     2 | production - genèse et choix des interprètes                     |
+| casting    | movie     | fr   | 25 |     2 | autour du film - casting                                         |
+| casting    | serie     | en   |  1 |  2142 | production - casting                                             |
+| casting    | serie     | en   |  2 |    86 | casting                                                          |
+| casting    | serie     | en   |  3 |    57 | international broadcasting                                       |
+| casting    | serie     | en   |  4 |    53 | development - casting                                            |
+| casting    | serie     | en   |  5 |    52 | broadcasting                                                     |
+| casting    | serie     | en   |  6 |    46 | production - development and casting                             |
+| casting    | serie     | en   |  7 |    18 | development and production - casting                             |
+| casting    | serie     | en   |  8 |    13 | production - casting and filming                                 |
+| casting    | serie     | en   |  9 |    10 | series synopsis - overview and casting                           |
+| casting    | serie     | en   | 10 |     9 | production - casting and voice recording                         |
+| casting    | serie     | en   | 11 |     9 | overview and casting                                             |
+| casting    | serie     | en   | 12 |     8 | background and production - casting                              |
+| casting    | serie     | en   | 13 |     8 | development and casting                                          |
+| casting    | serie     | en   | 14 |     7 | production and casting                                           |
+| casting    | serie     | en   | 15 |     6 | broadcasting history                                             |
+| casting    | serie     | en   | 16 |     6 | production - broadcasting                                        |
+| casting    | serie     | en   | 17 |     5 | cast - casting                                                   |
+| casting    | serie     | en   | 18 |     5 | production - casting and characters                              |
+| casting    | serie     | en   | 19 |     5 | production and broadcasting                                      |
+| casting    | serie     | en   | 20 |     5 | cast and characters - casting                                    |
+| casting    | serie     | en   | 21 |     3 | production history - casting                                     |
+| casting    | serie     | en   | 22 |     3 | production and development - casting                             |
+| casting    | serie     | en   | 23 |     3 | broadcasting - international                                     |
+| casting    | serie     | en   | 24 |     3 | casting and production                                           |
+| casting    | serie     | en   | 25 |     3 | production and release - casting                                 |
+| casting    | serie     | fr   |  1 |   669 | production - attribution des rôles                               |
+| casting    | serie     | fr   |  2 |   309 | production - casting                                             |
+| casting    | serie     | fr   |  3 |    90 | développement - casting                                          |
+| casting    | serie     | fr   |  4 |    87 | production - distribution des rôles                              |
+| casting    | serie     | fr   |  5 |    36 | casting                                                          |
+| casting    | serie     | fr   |  6 |    24 | production - choix des interprètes                               |
+| casting    | serie     | fr   |  7 |    13 | développement - attribution des rôles                            |
+| casting    | serie     | fr   |  8 |    12 | développement - distribution des rôles                           |
+| casting    | serie     | fr   |  9 |     6 | production et casting                                            |
+| casting    | serie     | fr   | 10 |     6 | casting - principal                                              |
+| casting    | serie     | fr   | 11 |     4 | production - développement et attribution des rôles              |
+| casting    | serie     | fr   | 12 |     3 | casting - saison 1                                               |
+| casting    | serie     | fr   | 13 |     3 | casting - saison 2                                               |
+| casting    | serie     | fr   | 14 |     3 | casting - personnages principaux                                 |
+| casting    | serie     | fr   | 15 |     3 | casting - personnages secondaires                                |
+| casting    | serie     | fr   | 16 |     2 | casting vocal                                                    |
+| casting    | serie     | fr   | 17 |     2 | historique - attribution des rôles                               |
+| casting    | serie     | fr   | 18 |     2 | production - casting et voix                                     |
+| casting    | serie     | fr   | 19 |     2 | production et organisation - casting et sélection des candidats  |
+| casting    | serie     | fr   | 20 |     2 | production - genèse, développement et attribution des rôles      |
+| casting    | serie     | fr   | 21 |     2 | casting et personnages - personnages principaux                  |
+| casting    | serie     | fr   | 22 |     2 | fiche technique - casting                                        |
+| casting    | serie     | fr   | 23 |     2 | distribution des rôles                                           |
+| casting    | serie     | fr   | 24 |     2 | casting - saison 3                                               |
+| casting    | serie     | fr   | 25 |     2 | casting - saison 4                                               |
+| influence  | movie     | en   |  1 |  5919 | references                                                       |
+| influence  | movie     | en   |  2 |  2646 | legacy                                                           |
+| influence  | movie     | en   |  3 |   607 | in popular culture                                               |
+| influence  | movie     | en   |  4 |   412 | reception and legacy                                             |
+| influence  | movie     | en   |  5 |   197 | reception - legacy                                               |
+| influence  | movie     | en   |  6 |   174 | influence                                                        |
+| influence  | movie     | en   |  7 |   147 | themes and influences                                            |
+| influence  | movie     | en   |  8 |    89 | cultural references                                              |
+| influence  | movie     | en   |  9 |    75 | footnotes - references                                           |
+| influence  | movie     | en   | 10 |    69 | influences                                                       |
+| influence  | movie     | en   | 11 |    50 | reception and legacy - accolades                                 |
+| influence  | movie     | en   | 12 |    49 | reception and legacy - critical response                         |
+| influence  | movie     | en   | 13 |    44 | reception and legacy - box office                                |
+| influence  | movie     | en   | 14 |    42 | cultural impact                                                  |
+| influence  | movie     | en   | 15 |    39 | popular culture                                                  |
+| influence  | movie     | en   | 16 |    33 | legacy - sequel                                                  |
+| influence  | movie     | en   | 17 |    32 | notes and references                                             |
+| influence  | movie     | en   | 18 |    30 | legacy - cultural influence                                      |
+| influence  | movie     | en   | 19 |    27 | release and legacy                                               |
+| influence  | movie     | en   | 20 |    27 | production - influences                                          |
+| influence  | movie     | en   | 21 |    27 | legacy - sequels                                                 |
+| influence  | movie     | en   | 22 |    26 | legacy - remake                                                  |
+| influence  | movie     | en   | 23 |    25 | legacy - in popular culture                                      |
+| influence  | movie     | en   | 24 |    20 | release and reception - legacy                                   |
+| influence  | movie     | en   | 25 |    19 | reception and legacy - critical reception                        |
+| influence  | movie     | fr   |  1 | 10123 | notes et références                                              |
+| influence  | movie     | fr   |  2 |  1878 | références                                                       |
+| influence  | movie     | fr   |  3 |   350 | postérité                                                        |
+| influence  | movie     | fr   |  4 |   215 | analyse - références à d'autres œuvres                           |
+| influence  | movie     | fr   |  5 |    65 | clins d’œil                                                      |
+| influence  | movie     | fr   |  6 |    59 | dans la culture populaire                                        |
+| influence  | movie     | fr   |  7 |    54 | autour du film - références dans d'autres œuvres                 |
+| influence  | movie     | fr   |  8 |    32 | clins d'œil                                                      |
+| influence  | movie     | fr   |  9 |    32 | clin d’œil                                                       |
+| influence  | movie     | fr   | 10 |    30 | références culturelles                                           |
+| influence  | movie     | fr   | 11 |    27 | références à d'autres œuvres                                     |
+| influence  | movie     | fr   | 12 |    26 | influence                                                        |
+| influence  | movie     | fr   | 13 |    24 | influences                                                       |
+| influence  | movie     | fr   | 14 |    24 | hommage                                                          |
+| influence  | movie     | fr   | 15 |    21 | clin d'œil                                                       |
+| influence  | movie     | fr   | 16 |    20 | exploitation et accueil - postérité                              |
+| influence  | movie     | fr   | 17 |    19 | autour du film - postérité                                       |
+| influence  | movie     | fr   | 18 |    19 | analyse - références culturelles                                 |
+| influence  | movie     | fr   | 19 |    17 | commentaires - postérité                                         |
+| influence  | movie     | fr   | 20 |    17 | accueil - postérité                                              |
+| influence  | movie     | fr   | 21 |    16 | commentaires - références à d'autres œuvres                      |
+| influence  | movie     | fr   | 22 |    15 | héritage                                                         |
+| influence  | movie     | fr   | 23 |    14 | hommages                                                         |
+| influence  | movie     | fr   | 24 |    11 | production - influences                                          |
+| influence  | movie     | fr   | 25 |    11 | influence culturelle                                             |
+| influence  | serie     | en   |  1 |  1474 | references                                                       |
+| influence  | serie     | en   |  2 |   317 | legacy                                                           |
+| influence  | serie     | en   |  3 |   195 | in popular culture                                               |
+| influence  | serie     | en   |  4 |    47 | reception and legacy                                             |
+| influence  | serie     | en   |  5 |    46 | cultural impact                                                  |
+| influence  | serie     | en   |  6 |    37 | influence                                                        |
+| influence  | serie     | en   |  7 |    36 | reception - cultural impact                                      |
+| influence  | serie     | en   |  8 |    33 | parodies                                                         |
+| influence  | serie     | en   |  9 |    32 | cultural references                                              |
+| influence  | serie     | en   | 10 |    28 | reception - legacy                                               |
+| influence  | serie     | en   | 11 |    20 | popular culture                                                  |
+| influence  | serie     | en   | 12 |    20 | notes and references                                             |
+| influence  | serie     | en   | 13 |    14 | influences                                                       |
+| influence  | serie     | en   | 14 |    11 | parody                                                           |
+| influence  | serie     | en   | 15 |    10 | production - influences                                          |
+| influence  | serie     | en   | 16 |     9 | reception - influence                                            |
+| influence  | serie     | en   | 17 |     8 | reception - cultural influence                                   |
+| influence  | serie     | en   | 18 |     7 | reception and influence                                          |
+| influence  | serie     | en   | 19 |     7 | references in other media                                        |
+| influence  | serie     | en   | 20 |     7 | cultural influence                                               |
+| influence  | serie     | en   | 21 |     6 | legacy and influence                                             |
+| influence  | serie     | en   | 22 |     6 | influence and legacy                                             |
+| influence  | serie     | en   | 23 |     6 | reception - in popular culture                                   |
+| influence  | serie     | en   | 24 |     6 | references in popular culture                                    |
+| influence  | serie     | en   | 25 |     5 | reception and legacy - awards and nominations                    |
+| influence  | serie     | fr   |  1 |  2238 | notes et références                                              |
+| influence  | serie     | fr   |  2 |   546 | références                                                       |
+| influence  | serie     | fr   |  3 |    24 | postérité                                                        |
+| influence  | serie     | fr   |  4 |    24 | dans la culture populaire                                        |
+| influence  | serie     | fr   |  5 |    11 | influence                                                        |
+| influence  | serie     | fr   |  6 |     8 | parodies                                                         |
+| influence  | serie     | fr   |  7 |     7 | clins d'œil                                                      |
+| influence  | serie     | fr   |  8 |     6 | héritage                                                         |
+| influence  | serie     | fr   |  9 |     6 | références culturelles                                           |
+| influence  | serie     | fr   | 10 |     6 | annexes - notes et références                                    |
+| influence  | serie     | fr   | 11 |     6 | parodie                                                          |
+| influence  | serie     | fr   | 12 |     5 | références dans la culture populaire                             |
+| influence  | serie     | fr   | 13 |     5 | hommages                                                         |
+| influence  | serie     | fr   | 14 |     5 | culture populaire                                                |
+| influence  | serie     | fr   | 15 |     4 | références à d'autres œuvres                                     |
+| influence  | serie     | fr   | 16 |     4 | influences                                                       |
+| influence  | serie     | fr   | 17 |     4 | dans la culture populaire - musique                              |
+| influence  | serie     | fr   | 18 |     4 | dans la culture populaire - télévision                           |
+| influence  | serie     | fr   | 19 |     4 | univers de la série - références                                 |
+| influence  | serie     | fr   | 20 |     3 | commentaires - références culturelles                            |
+| influence  | serie     | fr   | 21 |     3 | impact et influence                                              |
+| influence  | serie     | fr   | 22 |     3 | références bibliographiques                                      |
+| influence  | serie     | fr   | 23 |     3 | clins d’œil                                                      |
+| influence  | serie     | fr   | 24 |     3 | références externes                                              |
+| influence  | serie     | fr   | 25 |     3 | dans la culture populaire - littérature                          |
+| production | movie     | en   |  1 | 47058 | production                                                       |
+| production | movie     | en   |  2 |  7313 | production - filming                                             |
+| production | movie     | en   |  3 |  5774 | production - development                                         |
+| production | movie     | en   |  4 |  4354 | production - casting                                             |
+| production | movie     | en   |  5 |  1846 | production - music                                               |
+| production | movie     | en   |  6 |   955 | production - post-production                                     |
+| production | movie     | en   |  7 |   812 | production notes                                                 |
+| production | movie     | en   |  8 |   695 | production - pre-production                                      |
+| production | movie     | en   |  9 |   678 | production - writing                                             |
+| production | movie     | en   | 10 |   645 | development                                                      |
+| production | movie     | en   | 11 |   587 | production and release                                           |
+| production | movie     | en   | 12 |   404 | filming                                                          |
+| production | movie     | en   | 13 |   349 | production - shooting                                            |
+| production | movie     | en   | 14 |   348 | production - soundtrack                                          |
+| production | movie     | en   | 15 |   297 | production - background                                          |
+| production | movie     | en   | 16 |   234 | production - animation                                           |
+| production | movie     | en   | 17 |   227 | production - filming locations                                   |
+| production | movie     | en   | 18 |   220 | production - development and writing                             |
+| production | movie     | en   | 19 |   202 | production - visual effects                                      |
+| production | movie     | en   | 20 |   197 | production - special effects                                     |
+| production | movie     | en   | 21 |   186 | filming locations                                                |
+| production | movie     | en   | 22 |   178 | production - development and casting                             |
+| production | movie     | en   | 23 |   165 | background and production                                        |
+| production | movie     | en   | 24 |   154 | production - screenplay                                          |
+| production | movie     | en   | 25 |   151 | production - marketing                                           |
+| production | movie     | fr   |  1 |  7665 | production                                                       |
+| production | movie     | fr   |  2 |  5320 | production - tournage                                            |
+| production | movie     | fr   |  3 |  2370 | production - attribution des rôles                               |
+| production | movie     | fr   |  4 |  2185 | production - genèse et développement                             |
+| production | movie     | fr   |  5 |  1427 | production - musique                                             |
+| production | movie     | fr   |  6 |  1048 | production - développement                                       |
+| production | movie     | fr   |  7 |  1026 | tournage                                                         |
+| production | movie     | fr   |  8 |   430 | production - bande originale                                     |
+| production | movie     | fr   |  9 |   359 | lieux de tournage                                                |
+| production | movie     | fr   | 10 |   295 | production - lieux de tournage                                   |
+| production | movie     | fr   | 11 |   291 | production - genèse                                              |
+| production | movie     | fr   | 12 |   286 | production - scénario                                            |
+| production | movie     | fr   | 13 |   261 | production - choix des interprètes                               |
+| production | movie     | fr   | 14 |   253 | production - casting                                             |
+| production | movie     | fr   | 15 |   161 | origine et production                                            |
+| production | movie     | fr   | 16 |   147 | production - distribution des rôles                              |
+| production | movie     | fr   | 17 |   111 | production - genèse du projet                                    |
+| production | movie     | fr   | 18 |   107 | production - postproduction                                      |
+| production | movie     | fr   | 19 |    88 | genèse                                                           |
+| production | movie     | fr   | 20 |    81 | production - post-production                                     |
+| production | movie     | fr   | 21 |    75 | production - préproduction                                       |
+| production | movie     | fr   | 22 |    75 | production - montage                                             |
+| production | movie     | fr   | 23 |    71 | notes de production                                              |
+| production | movie     | fr   | 24 |    70 | production - distribution                                        |
+| production | movie     | fr   | 25 |    56 | développement                                                    |
+| production | serie     | en   |  1 |  8461 | production                                                       |
+| production | serie     | en   |  2 |  2248 | production - development                                         |
+| production | serie     | en   |  3 |  2142 | production - casting                                             |
+| production | serie     | en   |  4 |  1735 | production - filming                                             |
+| production | serie     | en   |  5 |   598 | production - music                                               |
+| production | serie     | en   |  6 |   537 | development                                                      |
+| production | serie     | en   |  7 |   344 | production and release                                           |
+| production | serie     | en   |  8 |   274 | production - writing                                             |
+| production | serie     | en   |  9 |   197 | development and production                                       |
+| production | serie     | en   | 10 |   153 | production - cancellation                                        |
+| production | serie     | en   | 11 |   151 | production - release                                             |
+| production | serie     | en   | 12 |   139 | production notes                                                 |
+| production | serie     | en   | 13 |   111 | production - conception                                          |
+| production | serie     | en   | 14 |   103 | filming locations                                                |
+| production | serie     | en   | 15 |    90 | production - background                                          |
+| production | serie     | en   | 16 |    89 | production - animation                                           |
+| production | serie     | en   | 17 |    85 | filming                                                          |
+| production | serie     | en   | 18 |    72 | production and broadcast                                         |
+| production | serie     | en   | 19 |    70 | production - design                                              |
+| production | serie     | en   | 20 |    66 | production - filming locations                                   |
+| production | serie     | en   | 21 |    64 | production - marketing                                           |
+| production | serie     | en   | 22 |    61 | production - broadcast                                           |
+| production | serie     | en   | 23 |    60 | production history                                               |
+| production | serie     | en   | 24 |    59 | background and production                                        |
+| production | serie     | en   | 25 |    57 | production - locations                                           |
+| production | serie     | fr   |  1 |  1705 | production                                                       |
+| production | serie     | fr   |  2 |  1353 | production - tournage                                            |
+| production | serie     | fr   |  3 |  1261 | production - développement                                       |
+| production | serie     | fr   |  4 |  1190 | production - fiche technique                                     |
+| production | serie     | fr   |  5 |   669 | production - attribution des rôles                               |
+| production | serie     | fr   |  6 |   344 | production - genèse et développement                             |
+| production | serie     | fr   |  7 |   309 | production - casting                                             |
+| production | serie     | fr   |  8 |   217 | production - musique                                             |
+| production | serie     | fr   |  9 |   142 | développement - production                                       |
+| production | serie     | fr   | 10 |   138 | tournage                                                         |
+| production | serie     | fr   | 11 |   121 | développement                                                    |
+| production | serie     | fr   | 12 |   101 | production - diffusion internationale                            |
+| production | serie     | fr   | 13 |    90 | développement - casting                                          |
+| production | serie     | fr   | 14 |    87 | production - distribution des rôles                              |
+| production | serie     | fr   | 15 |    63 | lieux de tournage                                                |
+| production | serie     | fr   | 16 |    63 | production - diffusion                                           |
+| production | serie     | fr   | 17 |    54 | développement - tournage                                         |
+| production | serie     | fr   | 18 |    34 | production - distribution                                        |
+| production | serie     | fr   | 19 |    33 | production - écriture                                            |
+| production | serie     | fr   | 20 |    32 | production - genèse                                              |
+| production | serie     | fr   | 21 |    32 | production et diffusion                                          |
+| production | serie     | fr   | 22 |    31 | développement - fiche technique                                  |
+| production | serie     | fr   | 23 |    29 | genèse                                                           |
+| production | serie     | fr   | 24 |    28 | production - lieux de tournage                                   |
+| production | serie     | fr   | 25 |    28 | production - conception                                          |
+| songs      | movie     | en   |  1 | 18375 | soundtrack                                                       |
+| songs      | movie     | en   |  2 |  7217 | music                                                            |
+| songs      | movie     | en   |  3 |  1846 | production - music                                               |
+| songs      | movie     | en   |  4 |   823 | songs                                                            |
+| songs      | movie     | en   |  5 |   764 | soundtrack - track listing                                       |
+| songs      | movie     | en   |  6 |   348 | production - soundtrack                                          |
+| songs      | movie     | en   |  7 |   257 | music - soundtrack                                               |
+| songs      | movie     | en   |  8 |   184 | theme song                                                       |
+| songs      | movie     | en   |  9 |   179 | musical numbers                                                  |
+| songs      | movie     | en   | 10 |   179 | music - track listing                                            |
+| songs      | movie     | en   | 11 |   134 | soundtrack - track list                                          |
+| songs      | movie     | en   | 12 |   120 | music and soundtrack                                             |
+| songs      | movie     | en   | 13 |    93 | soundtrack - charts                                              |
+| songs      | movie     | en   | 14 |    80 | soundtracks                                                      |
+| songs      | movie     | en   | 15 |    72 | soundtrack - song list                                           |
+| songs      | movie     | en   | 16 |    71 | soundtrack - reception                                           |
+| songs      | movie     | en   | 17 |    64 | soundtrack - tracklist                                           |
+| songs      | movie     | en   | 18 |    59 | music - songs                                                    |
+| songs      | movie     | en   | 19 |    58 | music - score                                                    |
+| songs      | movie     | en   | 20 |    55 | soundtrack - personnel                                           |
+| songs      | movie     | en   | 21 |    52 | musical adaptation                                               |
+| songs      | movie     | en   | 22 |    52 | original soundtrack                                              |
+| songs      | movie     | en   | 23 |    48 | soundtrack - certifications                                      |
+| songs      | movie     | en   | 24 |    39 | release - soundtrack                                             |
+| songs      | movie     | en   | 25 |    39 | song                                                             |
+| songs      | movie     | fr   |  1 |  1613 | bande originale                                                  |
+| songs      | movie     | fr   |  2 |  1427 | production - musique                                             |
+| songs      | movie     | fr   |  3 |  1220 | musique                                                          |
+| songs      | movie     | fr   |  4 |   430 | production - bande originale                                     |
+| songs      | movie     | fr   |  5 |   278 | chansons du film                                                 |
+| songs      | movie     | fr   |  6 |   115 | chansons                                                         |
+| songs      | movie     | fr   |  7 |   109 | musique - bande originale                                        |
+| songs      | movie     | fr   |  8 |   100 | musiques                                                         |
+| songs      | movie     | fr   |  9 |    61 | bande sonore                                                     |
+| songs      | movie     | fr   | 10 |    61 | chanson du film                                                  |
+| songs      | movie     | fr   | 11 |    57 | musique du film                                                  |
+| songs      | movie     | fr   | 12 |    54 | bande originale - liste des titres                               |
+| songs      | movie     | fr   | 13 |    53 | bande son                                                        |
+| songs      | movie     | fr   | 14 |    48 | bande-son                                                        |
+| songs      | movie     | fr   | 15 |    41 | bande originale du film                                          |
+| songs      | movie     | fr   | 16 |    37 | musiciens                                                        |
+| songs      | movie     | fr   | 17 |    35 | musiques du film                                                 |
+| songs      | movie     | fr   | 18 |    31 | musiques additionnelles                                          |
+| songs      | movie     | fr   | 19 |    27 | numéros musicaux                                                 |
+| songs      | movie     | fr   | 20 |    23 | production - chanson                                             |
+| songs      | movie     | fr   | 21 |    20 | fiche technique - musique                                        |
+| songs      | movie     | fr   | 22 |    17 | musique - liste des titres                                       |
+| songs      | movie     | fr   | 23 |    15 | autour du film - bande originale                                 |
+| songs      | movie     | fr   | 24 |    15 | liste des chansons                                               |
+| songs      | movie     | fr   | 25 |    15 | bande originale ou chansons du film                              |
+| songs      | serie     | en   |  1 |  1042 | soundtrack                                                       |
+| songs      | serie     | en   |  2 |   726 | music                                                            |
+| songs      | serie     | en   |  3 |   598 | production - music                                               |
+| songs      | serie     | en   |  4 |   578 | original soundtrack                                              |
+| songs      | serie     | en   |  5 |   411 | original soundtrack - part 1                                     |
+| songs      | serie     | en   |  6 |   403 | original soundtrack - part 2                                     |
+| songs      | serie     | en   |  7 |   375 | original soundtrack - part 3                                     |
+| songs      | serie     | en   |  8 |   327 | original soundtrack - part 4                                     |
+| songs      | serie     | en   |  9 |   273 | original soundtrack - part 5                                     |
+| songs      | serie     | en   | 10 |   211 | original soundtrack - part 6                                     |
+| songs      | serie     | en   | 11 |   149 | songs                                                            |
+| songs      | serie     | en   | 12 |   144 | original soundtrack - part 7                                     |
+| songs      | serie     | en   | 13 |   138 | theme song                                                       |
+| songs      | serie     | en   | 14 |   103 | original soundtrack - part 8                                     |
+| songs      | serie     | en   | 15 |    93 | soundtrack - track listing                                       |
+| songs      | serie     | en   | 16 |    88 | theme songs                                                      |
+| songs      | serie     | en   | 17 |    87 | theme music                                                      |
+| songs      | serie     | en   | 18 |    69 | original soundtrack - part 9                                     |
+| songs      | serie     | en   | 19 |    54 | media - music                                                    |
+| songs      | serie     | en   | 20 |    49 | soundtracks                                                      |
+| songs      | serie     | en   | 21 |    42 | production - soundtrack                                          |
+| songs      | serie     | en   | 22 |    39 | original soundtrack - part 10                                    |
+| songs      | serie     | en   | 23 |    37 | production - theme song                                          |
+| songs      | serie     | en   | 24 |    34 | music - track listing                                            |
+| songs      | serie     | en   | 25 |    28 | original soundtrack - part 11                                    |
+| songs      | serie     | fr   |  1 |   217 | production - musique                                             |
+| songs      | serie     | fr   |  2 |   149 | musique                                                          |
+| songs      | serie     | fr   |  3 |    72 | bande originale                                                  |
+| songs      | serie     | fr   |  4 |    37 | anime - musique                                                  |
+| songs      | serie     | fr   |  5 |    20 | musiques                                                         |
+| songs      | serie     | fr   |  6 |    19 | produits dérivés - musique                                       |
+| songs      | serie     | fr   |  7 |    19 | chansons                                                         |
+| songs      | serie     | fr   |  8 |    17 | produits dérivés - bande originale                               |
+| songs      | serie     | fr   |  9 |    16 | anime - musiques                                                 |
+| songs      | serie     | fr   | 10 |    14 | bande son                                                        |
+| songs      | serie     | fr   | 11 |    13 | production - bande originale                                     |
+| songs      | serie     | fr   | 12 |    12 | bande sonore                                                     |
+| songs      | serie     | fr   | 13 |     9 | bande originale - partie 1                                       |
+| songs      | serie     | fr   | 14 |     8 | bande originale - partie 2                                       |
+| songs      | serie     | fr   | 15 |     7 | bande originale - partie 3                                       |
+| songs      | serie     | fr   | 16 |     6 | fiche technique - musique                                        |
+| songs      | serie     | fr   | 17 |     5 | production - musiques                                            |
+| songs      | serie     | fr   | 18 |     5 | musique - saison 1                                               |
+| songs      | serie     | fr   | 19 |     5 | média - musique                                                  |
+| songs      | serie     | fr   | 20 |     5 | chanson du générique                                             |
+| songs      | serie     | fr   | 21 |     4 | musique - bande originale                                        |
+| songs      | serie     | fr   | 22 |     4 | fiche technique - bande originale                                |
+| songs      | serie     | fr   | 23 |     4 | médias - musiques                                                |
+| songs      | serie     | fr   | 24 |     4 | chanson thème                                                    |
+| songs      | serie     | fr   | 25 |     4 | musique originale                                                |
+| versions   | movie     | en   |  1 |  5366 | home media                                                       |
+| versions   | movie     | en   |  2 |  5288 | release - home media                                             |
+| versions   | movie     | en   |  3 |   391 | censorship                                                       |
+| versions   | movie     | en   |  4 |   346 | home video                                                       |
+| versions   | movie     | en   |  5 |   312 | dvd release                                                      |
+| versions   | movie     | en   |  6 |   239 | reception - home media                                           |
+| versions   | movie     | en   |  7 |   166 | restoration                                                      |
+| versions   | movie     | en   |  8 |   134 | release - home video                                             |
+| versions   | movie     | en   |  9 |    93 | release - censorship                                             |
+| versions   | movie     | en   | 10 |    92 | dvd                                                              |
+| versions   | movie     | en   | 11 |    88 | other versions                                                   |
+| versions   | movie     | en   | 12 |    76 | release and reception - home media                               |
+| versions   | movie     | en   | 13 |    64 | versions                                                         |
+| versions   | movie     | en   | 14 |    47 | distribution - home media                                        |
+| versions   | movie     | en   | 15 |    47 | alternate versions                                               |
+| versions   | movie     | en   | 16 |    45 | home video release                                               |
+| versions   | movie     | en   | 17 |    37 | post-release - home media                                        |
+| versions   | movie     | en   | 18 |    37 | home media release                                               |
+| versions   | movie     | en   | 19 |    32 | dvd releases                                                     |
+| versions   | movie     | en   | 20 |    31 | home video releases                                              |
+| versions   | movie     | en   | 21 |    30 | home media - dvd                                                 |
+| versions   | movie     | en   | 22 |    27 | release - home media release                                     |
+| versions   | movie     | en   | 23 |    26 | home media - blu-ray                                             |
+| versions   | movie     | en   | 24 |    26 | release - home media and streaming                               |
+| versions   | movie     | en   | 25 |    25 | production - censorship                                          |
+| versions   | movie     | fr   |  1 |   248 | dvd                                                              |
+| versions   | movie     | fr   |  2 |   175 | sortie vidéo                                                     |
+| versions   | movie     | fr   |  3 |    93 | censure                                                          |
+| versions   | movie     | fr   |  4 |    78 | version française                                                |
+| versions   | movie     | fr   |  5 |    57 | restauration                                                     |
+| versions   | movie     | fr   |  6 |    56 | sorties dvd                                                      |
+| versions   | movie     | fr   |  7 |    49 | distribution - version française                                 |
+| versions   | movie     | fr   |  8 |    49 | versions                                                         |
+| versions   | movie     | fr   |  9 |    45 | sortie dvd                                                       |
+| versions   | movie     | fr   | 10 |    30 | dvd (france)                                                     |
+| versions   | movie     | fr   | 11 |    25 | distribution - version originale                                 |
+| versions   | movie     | fr   | 12 |    24 | version longue                                                   |
+| versions   | movie     | fr   | 13 |    22 | édition dvd                                                      |
+| versions   | movie     | fr   | 14 |    20 | version director's cut                                           |
+| versions   | movie     | fr   | 15 |    20 | dvd / blu-ray                                                    |
+| versions   | movie     | fr   | 16 |    19 | dvd et blu-ray                                                   |
+| versions   | movie     | fr   | 17 |    19 | autres versions                                                  |
+| versions   | movie     | fr   | 18 |    15 | sortie vidéo (france)                                            |
+| versions   | movie     | fr   | 19 |    12 | différentes versions                                             |
+| versions   | movie     | fr   | 20 |    11 | sortie en dvd                                                    |
+| versions   | movie     | fr   | 21 |    10 | production - censure                                             |
+| versions   | movie     | fr   | 22 |    10 | distribution - version allemande                                 |
+| versions   | movie     | fr   | 23 |     9 | accueil - censure                                                |
+| versions   | movie     | fr   | 24 |     8 | autour du film - version longue                                  |
+| versions   | movie     | fr   | 25 |     8 | exploitation - censure                                           |
+| versions   | serie     | en   |  1 |  1931 | home media                                                       |
+| versions   | serie     | en   |  2 |   339 | international versions                                           |
+| versions   | serie     | en   |  3 |   300 | dvd release                                                      |
+| versions   | serie     | en   |  4 |   263 | dvd releases                                                     |
+| versions   | serie     | en   |  5 |   254 | release - home media                                             |
+| versions   | serie     | en   |  6 |   122 | cast - extended                                                  |
+| versions   | serie     | en   |  7 |    89 | home video                                                       |
+| versions   | serie     | en   |  8 |    66 | dvd                                                              |
+| versions   | serie     | en   |  9 |    66 | cast - extended cast                                             |
+| versions   | serie     | en   | 10 |    63 | home media releases                                              |
+| versions   | serie     | en   | 11 |    56 | telecast and home media                                          |
+| versions   | serie     | en   | 12 |    54 | home media - dvd releases                                        |
+| versions   | serie     | en   | 13 |    51 | home media - dvd                                                 |
+| versions   | serie     | en   | 14 |    51 | home video releases                                              |
+| versions   | serie     | en   | 15 |    41 | home media - streaming                                           |
+| versions   | serie     | en   | 16 |    40 | home media release                                               |
+| versions   | serie     | en   | 17 |    32 | broadcast and home media                                         |
+| versions   | serie     | en   | 18 |    31 | home media - united states                                       |
+| versions   | serie     | en   | 19 |    30 | cast and characters - extended cast                              |
+| versions   | serie     | en   | 20 |    28 | home media - vhs                                                 |
+| versions   | serie     | en   | 21 |    25 | other versions                                                   |
+| versions   | serie     | en   | 22 |    24 | merchandise - home media                                         |
+| versions   | serie     | en   | 23 |    23 | cast and characters - extended                                   |
+| versions   | serie     | en   | 24 |    21 | home media and streaming                                         |
+| versions   | serie     | en   | 25 |    20 | distribution - home media                                        |
+| versions   | serie     | fr   |  1 |   326 | dvd                                                              |
+| versions   | serie     | fr   |  2 |   211 | autres versions                                                  |
+| versions   | serie     | fr   |  3 |   180 | produits dérivés - dvd                                           |
+| versions   | serie     | fr   |  4 |    97 | version française                                                |
+| versions   | serie     | fr   |  5 |    89 | versions                                                         |
+| versions   | serie     | fr   |  6 |    58 | distribution - version française                                 |
+| versions   | serie     | fr   |  7 |    33 | dvd (france)                                                     |
+| versions   | serie     | fr   |  8 |    32 | sortie dvd                                                       |
+| versions   | serie     | fr   |  9 |    31 | sorties dvd                                                      |
+| versions   | serie     | fr   | 10 |    23 | produits dérivés - sorties dvd                                   |
+| versions   | serie     | fr   | 11 |    22 | produits dérivés - sorties dvd et disque blu-ray                 |
+| versions   | serie     | fr   | 12 |    18 | sortie vidéo                                                     |
+| versions   | serie     | fr   | 13 |    14 | produits dérivés - sorties en dvd                                |
+| versions   | serie     | fr   | 14 |    12 | distribution - version originale                                 |
+| versions   | serie     | fr   | 15 |    12 | produits dérivés - sorties en dvd et disque blu-ray              |
+| versions   | serie     | fr   | 16 |    11 | dvd / blu-ray                                                    |
+| versions   | serie     | fr   | 17 |    10 | versions internationales                                         |
+| versions   | serie     | fr   | 18 |    10 | produits dérivés (france) - dvd                                  |
+| versions   | serie     | fr   | 19 |    10 | autres versions - télévision                                     |
+| versions   | serie     | fr   | 20 |    10 | produits dérivés - sorties en dvd et blu-ray                     |
+| versions   | serie     | fr   | 21 |     9 | médias - dvd                                                     |
+| versions   | serie     | fr   | 22 |     9 | dvd et blu-ray                                                   |
+| versions   | serie     | fr   | 23 |     9 | versions étrangères                                              |
+| versions   | serie     | fr   | 24 |     9 | produits dérivés - sorties dvd et blu-ray                        |
+| versions   | serie     | fr   | 25 |     8 | autres versions - telenovelas                                    |
++------------+-----------+------+----+-------+------------------------------------------------------------------+

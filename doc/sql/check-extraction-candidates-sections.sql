@@ -19,12 +19,13 @@ CREATE TEMPORARY TABLE TMP_CANDIDATE_SECTION (
   TITLE varchar(300) DEFAULT NULL,
   CHARS int DEFAULT NULL,
   KEY (FAM, ITEM_TYPE, LANG)
-);
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO TMP_CANDIDATE_SECTION
 SELECT 'casting', ITEM_TYPE, LANG, ID_WIKIDATA, LOWER(TITLE), CHAR_LENGTH(COALESCE(CONTENT_MD, CONTENT))
 FROM T_WC_WIKIPEDIA_PAGE_LANG_SECTION
 WHERE COALESCE(DELETED, 0) = 0 AND ITEM_TYPE IN ('movie', 'serie') AND LANG IN ('en', 'fr')
+  AND LOWER(TITLE) NOT REGEXP 'broadcasting'
   AND LOWER(TITLE) REGEXP 'casting|distribution des r[oô]les|choix des (acteurs|interpr)|attribution des r[oô]les|recrutement des acteurs';
 
 INSERT INTO TMP_CANDIDATE_SECTION
@@ -37,13 +38,14 @@ INSERT INTO TMP_CANDIDATE_SECTION
 SELECT 'influence', ITEM_TYPE, LANG, ID_WIKIDATA, LOWER(TITLE), CHAR_LENGTH(COALESCE(CONTENT_MD, CONTENT))
 FROM T_WC_WIKIPEDIA_PAGE_LANG_SECTION
 WHERE COALESCE(DELETED, 0) = 0 AND ITEM_TYPE IN ('movie', 'serie') AND LANG IN ('en', 'fr')
-  AND LOWER(TITLE) REGEXP 'legacy|influence|popular culture|cultural impact|homage|tribute|allusion|parod|h[ée]ritage|post[ée]rit[ée]|hommage|culture populaire|r[ée]f[ée]rences|clins? d';
+  AND LOWER(TITLE) REGEXP 'legacy|influence|popular culture|cultural impact|homage|tribute|allusion|parod|h[ée]ritage|post[ée]rit[ée]|hommage|culture populaire|cultural references|r[ée]f[ée]rences (à|a|aux|dans|culturelles)|clins? d';
 
 INSERT INTO TMP_CANDIDATE_SECTION
 SELECT 'versions', ITEM_TYPE, LANG, ID_WIKIDATA, LOWER(TITLE), CHAR_LENGTH(COALESCE(CONTENT_MD, CONTENT))
 FROM T_WC_WIKIPEDIA_PAGE_LANG_SECTION
 WHERE COALESCE(DELETED, 0) = 0 AND ITEM_TYPE IN ('movie', 'serie') AND LANG IN ('en', 'fr')
-  AND LOWER(TITLE) REGEXP 'version|director.?s cut|extended|home media|home video|censor|restoration|sortie vid[ée]o|dvd|blu-?ray|censure|restauration';
+  AND LOWER(TITLE) NOT REGEXP 'version (fran[cç]aise|originale|qu[ée]b[ée]coise)|extended cast'
+  AND LOWER(TITLE) REGEXP 'version|director.?s cut|extended (cut|edition|version)|home media|home video|censor|restoration|sortie vid[ée]o|dvd|blu-?ray|censure|restauration';
 
 INSERT INTO TMP_CANDIDATE_SECTION
 SELECT 'songs', ITEM_TYPE, LANG, ID_WIKIDATA, LOWER(TITLE), CHAR_LENGTH(COALESCE(CONTENT_MD, CONTENT))
