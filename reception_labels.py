@@ -293,14 +293,14 @@ def q(value):
     return "'" + str(value).replace("\\", "\\\\").replace("'", "''") + "'"
 
 
-# T_WC_T2S_MOVIE.ID_WIKIDATA is utf8mb4_general_ci, the reception tables are utf8mb4_unicode_ci:
-# without COLLATE the join fails with error 1267 (illegal mix of collations).
+# Before the collation migration of 2026-11-30, T_WC_T2S_MOVIE.ID_WIKIDATA was utf8mb4_general_ci and
+# the join needed a COLLATE. Since then every ID_WIKIDATA column is utf8mb4_unicode_ci: no COLLATE on the join (forcing the other collation there stops either index from being used and the load of 2026-12-01 hung for hours on it).
 FINISH_SQL = [
-    "UPDATE T_WC_T2S_MOVIE_RECEPTION r JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = r.ID_WIKIDATA COLLATE utf8mb4_general_ci "
+    "UPDATE T_WC_T2S_MOVIE_RECEPTION r JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = r.ID_WIKIDATA "
     "SET r.ID_MOVIE = m.ID_MOVIE WHERE r.ID_MOVIE IS NULL",
-    "UPDATE T_WC_T2S_MOVIE_RECEPTION_LABEL l JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = l.ID_WIKIDATA COLLATE utf8mb4_general_ci "
+    "UPDATE T_WC_T2S_MOVIE_RECEPTION_LABEL l JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = l.ID_WIKIDATA "
     "SET l.ID_MOVIE = m.ID_MOVIE WHERE l.ID_MOVIE IS NULL",
-    "UPDATE T_WC_T2S_MOVIE_RECEPTION_LABEL_COUNTRY c JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = c.ID_WIKIDATA COLLATE utf8mb4_general_ci "
+    "UPDATE T_WC_T2S_MOVIE_RECEPTION_LABEL_COUNTRY c JOIN T_WC_T2S_MOVIE m ON m.ID_WIKIDATA = c.ID_WIKIDATA "
     "SET c.ID_MOVIE = m.ID_MOVIE WHERE c.ID_MOVIE IS NULL",
     "UPDATE T_WC_T2S_RECEPTION_LABEL d SET d.MOVIE_COUNT = (SELECT COUNT(*) FROM T_WC_T2S_MOVIE_RECEPTION_LABEL l "
     "WHERE l.ID_RECEPTION_LABEL = d.ID_RECEPTION_LABEL AND l.ID_MOVIE IS NOT NULL), d.TIM_UPDATED = NOW()",
