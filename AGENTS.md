@@ -43,11 +43,12 @@ One stage of **Cinephile App** (GitHub `vaugouin`; siblings at `%USERPROFILE%/Co
 - Each chunk runs in a forked child (1.1.11, after an OOM kill at 21 GB). Test changes to the chunk loop under Linux: Windows has no fork and runs chunks inline.
 - **Removed pages (1.1.39, WIKIPEDIA-CRAWLER-029).** A page row is kept with `PAGE_EXISTS = 0` and its sections, links, references and images are deleted (`f_markpageremoved` in `wikipedia_page_writer.py`) when the parse API answers `missingtitle`, when `wbgetentities` positively shows the sitelink gone (`f_sitelinkremoved`: an item missing from the answer, deleted or redirected never counts), or when a whole snapshot lacks the Qid (`sweep_removed`, run by `--auto` after each language, by hand with `--sweep-removed LANG [--write]`). The sweep needs every chunk's title map newer than the snapshot, keeps pages read live after the snapshot, and refuses above `WME_SWEEP_MAX_SHARE` (default 2 %) of the live pages unless `--force-sweep`, and since 1.1.42 marks only the candidates whose sitelink Wikidata confirms gone (the snapshot misses some live articles: absence alone is never proof): never raise that share to get a refused sweep through without reading its sample of absent Qids first.
 - **Never remove the disk guard** (`WME_INGEST_MIN_FREE_GB`, default 40): a full snapshot grows the database by tens of GB on the same filesystem, and on 2026-10-20 it filled the VPS disk and crashed MariaDB. Measure with `doc/sql/check-table-sizes.sql` before and after a batch.
+- **LLM extractions are reread by text hash (1.1.92).** `wikipedia_llm_auto.py` (called by `--auto` after `reception_labels.auto()`) rebuilds the text each task sent to Claude and compares its SHA-256 with `TEXT_HASH`. The builder copies the export queries of the first runs (`export-production-facts-text-*`, `export-work-facts-text-*`, `export-songs-text-*`): changing a title pattern, a cut or the cleaning on one side only makes every page look changed. Rerun the parity check (`doc/sql/check-wikipedia-llm-auto-parity.sql`, `--parity`) after any such change, and never raise `WIKIPEDIA_LLM_MAX_CHANGED` to get a refused pair through without a `--dry-run` first.
 
 ---
 
-**Last Updated**: 2026-11-30
-**Current Version**: 1.1.91 
+**Last Updated**: 2026-12-02
+**Current Version**: 1.1.92 
 
 ## Backlog (Nestor second-brain)
 

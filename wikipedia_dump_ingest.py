@@ -600,6 +600,15 @@ def run_auto(args, wme, targets, ctx):
             reception_labels.auto(lang="fr")
         except Exception as exc:
             print(f"reception labels (fr): failed, the ingest is not affected ({type(exc).__name__}: {exc})")
+    if complete:
+        # The other LLM extractions (production facts, influence, versions, songs): same principle,
+        # only the pages whose text sent to the model changed, English then French (see
+        # wikipedia_llm_auto.py). Paid API too, so last, and never allowed to fail the ingest.
+        try:
+            import wikipedia_llm_auto
+            wikipedia_llm_auto.auto(langs=tuple(l for l in ("en", "fr") if l in AUTO_LANGS))
+        except Exception as exc:
+            print(f"wikipedia llm: failed, the ingest is not affected ({type(exc).__name__}: {exc})")
     return complete
 
 

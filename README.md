@@ -710,6 +710,18 @@ It needs `ANTHROPIC_API_KEY` in the env file and the `anthropic` package in the 
 
 The first run (2026-11-28) was made from a PC without database access, through `doc/sql/extract-reception-labels-text.sql` and a generated `doc/sql/load-reception-labels.sql`; the `parse`, `submit`, `fetch` and `sql` commands remain for that path. The prompt lives in `reception_labels_pilot.py`, with the pilot that chose the model settings (Haiku with thinking on agreed with Sonnet 5.5 on 90 % of 543 films, 70 % with thinking off). Tests: `python test_reception_labels.py`.
 
+### The other LLM extractions, read again only where the text changed (1.1.92)
+
+`wikipedia_llm_auto.py` does for the production facts (`production_facts_run.py`), influence and versions (`work_facts_run.py`) and songs (`songs_run.py`) what `reception_labels.py auto` does for the reception labels. Each page read keeps the SHA-256 of the exact text sent to the model (`TEXT_HASH`: in `T_WC_T2S_MOVIE_PRODUCTION_READ` for production, in `T_WC_T2S_WIKIPEDIA_LLM_READ` for the three others, created by `doc/sql/migration-wikipedia-llm-read.sql`). After a whole snapshot, `--auto` calls it last: it rebuilds that text from `T_WC_WIKIPEDIA_PAGE_LANG_SECTION` for every page that qualifies, and sends to Claude Haiku 5.5 (Message Batches API) only the pages that are new or whose text changed; a page that no longer qualifies loses its rows. English first; French only covers the works whose English page has no section of the family.
+
+```bash
+python wikipedia_llm_auto.py --dry-run                       # per task and language: pages that qualify, changed, gone
+python wikipedia_llm_auto.py                                 # read them, write the tables
+python wikipedia_llm_auto.py --tasks production --lang en --force
+```
+
+The text must be built exactly as the export queries of the first runs built it, or every page would be read again: same title patterns, lead cut at 3,000 characters and sections at 14,000, text cut at 15,000 bytes, Markdown cleaned, French lead without its infobox. `doc/sql/check-wikipedia-llm-auto-parity.sql` with `python wikipedia_llm_auto.py --parity <result>` checks it on a sample (2026-12-02: every French page and every unedited English page gave the same hash; the English differences were real edits since the export). Change a title pattern or the builder only with a new parity check. Limits per task and language: `WIKIPEDIA_LLM_MAX_CHANGED` (default 3,000 pages) and `WIKIPEDIA_LLM_MAX_GONE` (default 1,000); above them that pair is refused and nothing is sent for it until `--force`.
+
 ## Important detail about resume behavior
 
 The resume mechanism is checkpoint-based, not transactionally exact.
