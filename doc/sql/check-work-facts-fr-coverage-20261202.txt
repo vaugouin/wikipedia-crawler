@@ -1,0 +1,118 @@
+-- check-work-facts-fr-coverage.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2026-12-02 11:23:44 +0100
+--
++-----------------------------------------------------+-------+-------------+
+| TITLE_FR                                            | PAGES | NOT_READ_EN |
++-----------------------------------------------------+-------+-------------+
+| notes et références                                 | 10108 |        9411 |
+| autour du film                                      |  8858 |        8025 |
+| références                                          |  1877 |        1821 |
+| postérité                                           |   350 |         209 |
+| anecdotes                                           |   304 |         281 |
+| analyse - références à d'autres œuvres              |   217 |         192 |
+| remake                                              |   169 |         136 |
+| anecdote                                            |   117 |         110 |
+| autour du film - suite                              |   100 |          88 |
+| autour du film - éditions en vidéo                  |    79 |          67 |
+| clins d’œil                                         |    65 |          58 |
+| dans la culture populaire                           |    59 |          27 |
+| inspiration                                         |    58 |          53 |
+| autour du film - références dans d'autres œuvres    |    54 |          29 |
+| autour du film - anecdotes                          |    50 |          35 |
+| autour du film - série de films                     |    50 |          42 |
+| remakes                                             |    48 |          38 |
+| citations                                           |    46 |          40 |
+| citation                                            |    43 |          37 |
+| clins d'œil                                         |    39 |          34 |
+| autour du film - critiques                          |    35 |          26 |
+| production - inspiration                            |    34 |          27 |
+| autour du film - suites                             |    32 |          28 |
+| clin d’œil                                          |    32 |          30 |
+| références culturelles                              |    30 |          19 |
+| autour du film - produits dérivés                   |    30 |          19 |
+| références à d'autres œuvres                        |    27 |          25 |
+| influence                                           |    26 |          15 |
+| influences                                          |    24 |          17 |
+| hommage                                             |    24 |          20 |
+| autour du film - lieux de tournage                  |    23 |          21 |
+| clin d'œil                                          |    22 |          18 |
+| autour du film - réception critique                 |    20 |          19 |
+| exploitation et accueil - postérité                 |    20 |          18 |
+| commentaires - autour du film                       |    19 |          12 |
+| autour du film - postérité                          |    19 |          14 |
+| analyse - références culturelles                    |    19 |          11 |
+| autour du film - projet de suite                    |    18 |          14 |
+| accueil - postérité                                 |    17 |          11 |
+| commentaires - postérité                            |    17 |          10 |
+| commentaires - références à d'autres œuvres         |    16 |          10 |
+| inspirations                                        |    15 |          14 |
+| héritage                                            |    15 |           3 |
+| autour du film - remake                             |    15 |          15 |
+| analyse - inspirations                              |    15 |           2 |
+| autour du film - bande originale                    |    15 |          14 |
+| autour du film - réception publique                 |    15 |          14 |
++-----------------------------------------------------+-------+-------------+
++------------------------------------------+-------+-------------+
+| TITLE_FR                                 | PAGES | NOT_READ_EN |
++------------------------------------------+-------+-------------+
+| sortie                                   |   874 |         758 |
+| sortie et accueil                        |   673 |         520 |
+| sortie et accueil - box-office           |   602 |         319 |
+| éditions en vidéo                        |   466 |         178 |
+| accueil - sortie                         |   406 |         252 |
+| sortie - accueil critique                |   359 |         326 |
+| sortie et accueil - critique             |   314 |         207 |
+| sortie et accueil - accueil critique     |   293 |         155 |
+| diffusion                                |   270 |         245 |
+| dvd                                      |   248 |         177 |
+| sorties cinéma                           |   189 |          75 |
+| sortie vidéo                             |   175 |         119 |
+| sortie et accueil - dates de sortie      |   155 |         116 |
+| sortie - box-office                      |   143 |         104 |
+| sorties vidéo                            |   119 |          30 |
+| accueil - sorties                        |   105 |          75 |
+| censure                                  |    94 |          63 |
+| autour du film - éditions en vidéo       |    79 |          24 |
+| version française                        |    78 |          70 |
+| accueil - festivals et sorties           |    78 |          71 |
+| sortie et accueil - date de sortie       |    76 |          49 |
+| production - montage                     |    75 |          33 |
+| accueil - festival et sorties            |    74 |          67 |
+| accueil - festival et sortie             |    71 |          67 |
+| accueil - diffusion en télévision        |    68 |          52 |
+| vidéographie                             |    66 |          52 |
+| restauration                             |    57 |          41 |
+| accueil - sorties internationales        |    56 |          42 |
+| sorties dvd                              |    56 |          15 |
+| sortie et accueil - réception critique   |    52 |          35 |
+| distribution - version française         |    49 |          27 |
+| versions                                 |    49 |          41 |
+| sortie dvd                               |    45 |          28 |
+| accueil - diffusions et audience         |    45 |          45 |
+| sortie et accueil - promotion            |    42 |          13 |
+| édition                                  |    41 |          35 |
+| exploitation - éditions en vidéo         |    41 |           9 |
+| accueil - festivals et sortie            |    39 |          38 |
+| production - sortie                      |    38 |          30 |
+| vidéo                                    |    36 |          24 |
+| édition en vidéo                         |    36 |          24 |
+| jeu vidéo                                |    36 |          10 |
+| éditions vidéo                           |    32 |          25 |
+| sortie - critique                        |    31 |          19 |
+| sorties                                  |    30 |          19 |
+| dvd (france)                             |    30 |          21 |
+| sortie - accueil                         |    27 |          26 |
+| édition vidéo                            |    27 |          15 |
+| distribution - version originale         |    25 |          10 |
+| accueil - sortie du film et box-office   |    24 |           9 |
+| version longue                           |    24 |           6 |
+| accueil - sortie nationale               |    24 |          24 |
+| sortie et accueil - critiques            |    24 |          14 |
+| sorties cinéma - ressorties principales  |    23 |           0 |
+| éditions                                 |    23 |          21 |
+| sorties cinéma - premières nationales    |    22 |           0 |
+| édition dvd                              |    22 |          14 |
+| accueil - sortie et promotion            |    22 |          10 |
+| sortie et réception                      |    21 |          17 |
+| accueil - diffusion                      |    20 |          18 |
++------------------------------------------+-------+-------------+

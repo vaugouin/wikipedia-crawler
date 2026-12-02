@@ -89,6 +89,43 @@ SCHEMAS = {
 }
 LIST_KEY = {"I": "relations", "V": "versions"}
 
+# French pass (work_facts_run.py --lang fr): the same rules on the French article. Quotes stay in
+# French word for word, because the quote check looks them up in the text; the other work keeps
+# its title as the French text writes it, because the load resolves it by the anchor of a link of
+# the same French page; "detail" is written in English like the English rows.
+COMMON_FR = COMMON.replace(
+    'give in "quote" the exact clause from the text, copied word for word, without ellipsis and without correction.',
+    'give in "quote" the exact clause from the text, copied word for word in French, without translation, without ellipsis and without correction.'
+) + """
+- The text is in French. Write "work" as the French text writes the title, and "detail" in English."""
+SYSTEMS_FR = {
+    "I": SYSTEMS["I"].replace(COMMON, COMMON_FR).replace(
+        "You read the legacy and influence sections of a film's English Wikipedia article",
+        "You read the legacy, influence and \"Autour du film\" sections of a film's French Wikipedia article") + """
+
+French wordings
+- influenced_by: "s'inspire de", "inspiré par", "le réalisateur cite comme modèle", "influencé par".
+- influenced: "a inspiré", "a influencé", "cité comme modèle par", "servira de modèle à".
+- homage_to: "rend hommage à", "en hommage à", "clin d'œil appuyé à" when the text calls it an homage.
+- parody_of: "parodie", "pastiche de".
+- references: "fait référence à", "clin d'œil à", "allusion à", "on aperçoit l'affiche de", "reprend la réplique de".
+- An "Autour du film" section mixes everything (shooting anecdotes, box office, trivia): only the relations above give rows.""",
+    "V": SYSTEMS["V"].replace(COMMON, COMMON_FR).replace(
+        "You read the release, home media, restoration and censorship sections of a film's English Wikipedia article",
+        "You read the version, video release, restoration and censorship sections of a film's French Wikipedia article") + """
+
+French wordings
+- directors_cut: "director's cut", "version du réalisateur", "montage du réalisateur".
+- extended: "version longue", "version intégrale" (when longer than the cinema cut).
+- censored: "censuré", "coupé par la censure", "version expurgée", "interdit puis ressorti amputé de".
+- restored: "version restaurée", "restauration 4K", "remasterisé".
+- alternate_ending: "fin alternative", "autre fin".
+- television: "version télévisée", "montage pour la télévision".
+- colorized: "colorisé", "version colorisée".
+- A French dub ("version française", "doublage") is not a version.""",
+}
+assert all("French Wikipedia article" in s and "word for word in French" in s for s in SYSTEMS_FR.values())
+
 JUDGE_SYSTEM = """You check rows extracted from a film's English Wikipedia article. You receive the text, the rules the extractor followed, and a numbered list of rows with the clause each one quotes.
 
 Grade every row against the text and the rules: correct (the text states it, under the rules) or wrong (the text does not state it, or the rules exclude it). Judge only from the text. Keep "reason" to a few words.
