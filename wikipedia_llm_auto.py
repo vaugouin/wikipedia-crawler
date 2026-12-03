@@ -55,6 +55,12 @@ BATCH_SIZE = 5000
 MAX_CHANGED = int(os.getenv("WIKIPEDIA_LLM_MAX_CHANGED") or 3000)
 MAX_GONE = int(os.getenv("WIKIPEDIA_LLM_MAX_GONE") or 1000)
 LEAD_CUT, SECTION_CUT, BYTE_CUT = 3000, 14000, 15000
+# A page whose answer is cut by max_tokens (10,000 for Haiku, thinking included) is sent once more
+# in the same run with this limit (Haiku 5.5 allows 128K). 35 of 9,624 pages were cut on 2026-12-02
+# (songs pages with long track lists, production pages with long cast stories). If it is cut again,
+# its hash is recorded with no rows (ROW_COUNT NULL), so it is not sent again every month until its
+# text changes.
+RETRY_MAX_TOKENS = 40000
 
 # Title patterns of the export queries, applied to the lowercased title (MariaDB REGEXP on LOWER(TITLE)).
 # "exclude" applies to every section of the family, "en_exclude" is the one the French pass used to
@@ -220,7 +226,7 @@ def stored_hashes(cursor, task, lang):
 
 # --- the model ---------------------------------------------------------------------------------
 
-def request_params(task, lang, film):
+def request_params(task, lang, film, max_tokens=None):
     if task == "production":
         model, schema = pr.MODEL, pp.SCHEMA_V3
         system = pp.SYSTEM_V3 if lang == "en" else pp.SYSTEM_V3_FR
@@ -229,7 +235,7 @@ def request_params(task, lang, film):
     else:
         model, schema = wp.HAIKU, wp.SCHEMAS[film["fam"]]
         system = (wp.SYSTEMS if lang == "en" else wp.SYSTEMS_FR)[film["fam"]]
-    return dict(model=model["id"], max_tokens=model["max_tokens"],
+    return dict(model=model["id"], max_tokens=max_tokens or model["max_tokens"],
                 system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
                 output_config={"effort": model["effort"], "format": {"type": "json_schema", "schema": schema}},
                 messages=[{"role": "user", "content": pp.film_text(film)}])
@@ -243,14 +249,14 @@ def prompt_version(task, lang):
     return "2026-12-01" if lang == "en" else f"2026-12-02-{lang}"
 
 
-def create_batches(c, todo):
+def create_batches(c, todo, max_tokens=None):
     """todo: [(custom_id, task, lang, film)]; returns the batch ids."""
     from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
     from anthropic.types.messages.batch_create_params import Request
     ids = []
     for i in range(0, len(todo), BATCH_SIZE):
         chunk = todo[i:i + BATCH_SIZE]
-        requests = [Request(custom_id=cid, params=MessageCreateParamsNonStreaming(**request_params(task, lang, film)))
+        requests = [Request(custom_id=cid, params=MessageCreateParamsNonStreaming(**request_params(task, lang, film, max_tokens)))
                     for cid, task, lang, film in chunk]
         batch = c.messages.batches.create(requests=requests)
         print(f"wikipedia llm: batch {batch.id} created, {len(chunk)} pages", flush=True)
@@ -364,6 +370,23 @@ def write_songs(cursor, lang, film, answer, h):
     return dropped
 
 
+def mark_cut(cursor, task, lang, film, h):
+    """Record the hash of a page whose answer was cut twice, with no count: its rows (if any, from
+    an older text) stay, and it is read again only when its text changes."""
+    qid = film["qid"]
+    if task == "production":
+        cursor.execute("DELETE FROM T_WC_T2S_MOVIE_PRODUCTION_READ WHERE ID_WIKIDATA = %s AND LANG = %s", (qid, lang))
+        cursor.execute("INSERT INTO T_WC_T2S_MOVIE_PRODUCTION_READ (ID_WIKIDATA, LANG, TEXT_HASH, MODEL, PROMPT_VERSION, TIM_READ, "
+                       "CANDIDATE_COUNT, LABEL_COUNT, DELETED, DAT_CREAT, TIM_UPDATED) VALUES (%s, %s, %s, %s, %s, NOW(), NULL, NULL, 0, CURDATE(), NOW())",
+                       (qid, lang, h, pr.MODEL["id"], prompt_version("production", lang)))
+        return
+    model = sp.HAIKU if task == "songs" else wp.HAIKU
+    cursor.execute("DELETE FROM T_WC_T2S_WIKIPEDIA_LLM_READ WHERE TASK = %s AND ID_WIKIDATA = %s AND LANG = %s", (task, qid, lang))
+    cursor.execute("INSERT INTO T_WC_T2S_WIKIPEDIA_LLM_READ (TASK, ID_WIKIDATA, LANG, TEXT_HASH, MODEL, PROMPT_VERSION, TIM_READ, "
+                   "ROW_COUNT, DELETED, DAT_CREAT, TIM_UPDATED) VALUES (%s, %s, %s, %s, %s, %s, NOW(), NULL, 0, CURDATE(), NOW())",
+                   (task, qid, lang, h, model["id"], prompt_version(task, lang)))
+
+
 def code_ids(cursor):
     ids = {}
     for key, sql in (("status", "SELECT STATUS_CODE AS C, ID_CASTING_STATUS AS I FROM T_WC_T2S_CASTING_STATUS"),
@@ -438,32 +461,59 @@ def auto(dry_run=False, force=False, langs=("en", "fr"), tasks=TASKS):
 
     ids = code_ids(cursor)
     written, dropped, tin, tout, failed = Counter(), 0, 0, 0, Counter()
-    for batch_id in batch_ids:
-        for rec in rl.batch_results(c, batch_id):
-            tin += rec.get("input_tokens", 0)
-            tout += rec.get("output_tokens", 0)
-            item = films.get(rec["qid"])
-            if not item or "answer" not in rec:
-                failed[rec.get("stop_reason") or rec["status"]] += 1
-                continue
-            task, lang, film = item["task"], item["lang"], item["film"]
-            fresh = changed.get((task, lang), {}).get(film["qid"])
-            # A page edited again while its batch ran keeps its old rows: its hash still differs,
-            # the next run reads it.
-            if fresh is not None and text_hash(fresh) != text_hash(film):
-                failed["edited meanwhile"] += 1
-                continue
-            h = text_hash(film)
-            if task == "production":
-                dropped += write_production(cursor, ids, lang, film, rec["answer"], h)
-            elif task == "songs":
-                dropped += write_songs(cursor, lang, film, rec["answer"], h)
-            else:
-                dropped += write_work(cursor, ids, task, lang, film, rec["answer"], h)
-            written[(task, lang)] += 1
-            if sum(written.values()) % 500 == 0:
-                cp.connectioncp.commit()
-        cp.connectioncp.commit()
+
+    def collect(batch_ids, last_try):
+        """Write the answers of these batches; returns the custom ids cut by max_tokens (recorded
+        as cut, with mark_cut, when this was the last try)."""
+        nonlocal dropped, tin, tout
+        cut = []
+        for batch_id in batch_ids:
+            for rec in rl.batch_results(c, batch_id):
+                tin += rec.get("input_tokens", 0)
+                tout += rec.get("output_tokens", 0)
+                item = films.get(rec["qid"])
+                if not item:
+                    failed[rec.get("stop_reason") or rec["status"]] += 1
+                    continue
+                task, lang, film = item["task"], item["lang"], item["film"]
+                fresh = changed.get((task, lang), {}).get(film["qid"])
+                # A page edited again while its batch ran keeps its old rows: its hash still differs,
+                # the next run reads it.
+                if fresh is not None and text_hash(fresh) != text_hash(film):
+                    failed["edited meanwhile"] += 1
+                    continue
+                h = text_hash(film)
+                if "answer" not in rec:
+                    reason = rec.get("stop_reason") or rec["status"]
+                    if reason == "max_tokens" and not last_try:
+                        cut.append(rec["qid"])
+                    else:
+                        failed[reason] += 1
+                        if reason == "max_tokens":
+                            mark_cut(cursor, task, lang, film, h)
+                    continue
+                if task == "production":
+                    dropped += write_production(cursor, ids, lang, film, rec["answer"], h)
+                elif task == "songs":
+                    dropped += write_songs(cursor, lang, film, rec["answer"], h)
+                else:
+                    dropped += write_work(cursor, ids, task, lang, film, rec["answer"], h)
+                written[(task, lang)] += 1
+                if sum(written.values()) % 500 == 0:
+                    cp.connectioncp.commit()
+            cp.connectioncp.commit()
+        return cut
+
+    cut = collect(batch_ids, last_try=False)
+    retry_ids = list(pending.get("retry", []))
+    if cut and not retry_ids:
+        print(f"wikipedia llm: {len(cut)} answers cut by max_tokens, sent again with max_tokens {RETRY_MAX_TOKENS}", flush=True)
+        retry_ids = create_batches(c, [(cid, films[cid]["task"], films[cid]["lang"], films[cid]["film"]) for cid in cut],
+                                   RETRY_MAX_TOKENS)
+        with open(PENDING, "w", encoding="utf-8") as fh:
+            json.dump({"batches": batch_ids, "films": films, "retry": retry_ids}, fh, ensure_ascii=False)
+    if retry_ids:
+        collect(retry_ids, last_try=True)
     done = {t for t, _ in written} | {t for (t, _), _ in gone_all}
     if "production" in done:
         for s in statements(pr.FINISH_SQL):

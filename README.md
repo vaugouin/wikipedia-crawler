@@ -722,6 +722,8 @@ python wikipedia_llm_auto.py --tasks production --lang en --force
 
 The text must be built exactly as the export queries of the first runs built it, or every page would be read again: same title patterns, lead cut at 3,000 characters and sections at 14,000, text cut at 15,000 bytes, Markdown cleaned, French lead without its infobox. `doc/sql/check-wikipedia-llm-auto-parity.sql` with `python wikipedia_llm_auto.py --parity <result>` checks it on a sample (2026-12-02: every French page and every unedited English page gave the same hash; the English differences were real edits since the export). Change a title pattern or the builder only with a new parity check. Limits per task and language: `WIKIPEDIA_LLM_MAX_CHANGED` (default 3,000 pages) and `WIKIPEDIA_LLM_MAX_GONE` (default 1,000); above them that pair is refused and nothing is sent for it until `--force`.
 
+An answer cut by `max_tokens` (10,000 tokens, thinking included) is sent once more in the same run with 40,000 (`RETRY_MAX_TOKENS`, 1.1.95). Cut again, the page gets its hash with no count (`ROW_COUNT` or `CANDIDATE_COUNT` NULL) and keeps any older rows, so it is not sent every month until its text changes. 35 of the 9,624 pages read again on 2026-12-02 were cut, mostly songs pages with long track lists.
+
 ## Important detail about resume behavior
 
 The resume mechanism is checkpoint-based, not transactionally exact.
