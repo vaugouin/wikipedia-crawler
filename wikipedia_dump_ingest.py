@@ -53,6 +53,7 @@ try:
 except ImportError:
     resource = None
 
+import pymysql
 import requests
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
@@ -300,6 +301,8 @@ MIN_FREE_GB = float(os.getenv("WME_INGEST_MIN_FREE_GB") or 40)
 # removes a few hundred; thousands mean an incomplete title map or a changed snapshot format,
 # and deleting the content of live pages on that basis cannot be undone. --force-sweep overrides.
 SWEEP_MAX_SHARE = float(os.getenv("WME_SWEEP_MAX_SHARE") or 0.02)
+# Retries of the sweep's writes after a lock wait timeout or a deadlock, 1, 2, ... minutes apart.
+SWEEP_LOCK_RETRIES = 5
 # Namespace prefixes of pages the namespace-0 snapshot never holds (canonical names and the
 # local ones of each wiki). A title like "Star Trek: Voyager" has a colon but no such prefix.
 NON_ARTICLE_NAMESPACES = {
@@ -406,6 +409,37 @@ def confirm_sitelinks_removed(qids, lang):
     return confirmed, stillinked, unknown
 
 
+def mark_removed(lang, date, removed, pause=60):
+    """Mark the swept pages removed, retrying after a lock wait timeout or a deadlock."""
+    # Committed every 500 pages. A lock held by another session (lock wait timeout 1205, deadlock
+    # 1213) rolls back the pages since the last commit; they are marked again after a pause, the
+    # marking being idempotent. On 2026-12-02 the English sweep died on a 1205 at its first DELETE,
+    # and with it the rest of --auto (reception labels, other LLM extractions): it had to be run by
+    # hand the next day, when it went through at once.
+    cursor2 = cp.f_getconnection().cursor()
+    start, attempt = 0, 0
+    while True:
+        try:
+            for i in range(start, len(removed)):
+                f_markpageremoved(removed[i], lang, cursor2, f"absent from snapshot {date}", blncommit=False)
+                if (i + 1) % 500 == 0:
+                    cp.connectioncp.commit()
+                    start = i + 1
+                    print(f"{lang} sweep: {i + 1}/{len(removed)} marked")
+            cp.connectioncp.commit()
+            break
+        except pymysql.err.OperationalError as exc:
+            if exc.args[0] not in (1205, 1213) or attempt >= SWEEP_LOCK_RETRIES:
+                raise
+            attempt += 1
+            cp.connectioncp.rollback()
+            wait = pause * attempt
+            print(f"{lang} sweep: {exc.args[1]} at page {start + 1} or after, attempt {attempt}/{SWEEP_LOCK_RETRIES}, "
+                  f"retrying from page {start + 1} in {wait} s", flush=True)
+            time.sleep(wait)
+            cursor2 = cp.f_getconnection().cursor()
+
+
 def sweep_removed(lang, date, available, mapdir, write, force=False):
     """WIKIPEDIA-CRAWLER-029: mark removed the live pages of lang that the whole snapshot lacks.
 
@@ -501,16 +535,23 @@ def sweep_removed(lang, date, available, mapdir, write, force=False):
     if not write:
         print(f"{lang} sweep: dry run, nothing written (add --write)")
         return len(removed)
-    cursor2 = cp.f_getconnection().cursor()
-    for i, qid in enumerate(removed, start=1):
-        f_markpageremoved(qid, lang, cursor2, f"absent from snapshot {date}", blncommit=False)
-        if i % 500 == 0:
-            cp.connectioncp.commit()
-            print(f"{lang} sweep: {i}/{len(removed)} marked")
-    cp.connectioncp.commit()
+    mark_removed(lang, date, removed)
     sv_set(lang + "sweepdone", date, f"{lang}wiki snapshot whose removed pages were swept (date_modified)")
     print(f"{lang} sweep: {len(removed)} pages marked removed")
     return len(removed)
+
+
+def sweep_or_report(lang, date, available, mapdir):
+    """The sweep of --auto. A database error that outlasts its lock retries is reported, not raised:
+    the ingest is whole by then, and the reception labels and the other LLM extractions that follow
+    must still run. sweepdone stays behind; --sweep-removed LANG --write finishes it by hand."""
+    try:
+        sweep_removed(lang, date, available, mapdir, write=True)
+    except pymysql.err.MySQLError as exc:
+        with contextlib.suppress(Exception):
+            cp.connectioncp.rollback()
+        print(f"{lang} sweep: failed ({exc}), the pages stay as they are; "
+              f"run --sweep-removed {lang} --write by hand", flush=True)
 
 
 def run_auto(args, wme, targets, ctx):
@@ -534,7 +575,7 @@ def run_auto(args, wme, targets, ctx):
         if date == sv_get(lang + "snapshotdone"):
             print(f"{lang}: snapshot {date} already ingested")
             if sv_get(lang + "sweepdone") != date:
-                sweep_removed(lang, date, available, args.title_map, write=True)
+                sweep_or_report(lang, date, available, args.title_map)
             continue
         if sv_get(lang + "snapshotcurrent") != date:
             sv_set(lang + "snapshotcurrent", date, f"{lang}wiki snapshot being ingested (date_modified)")
@@ -572,7 +613,7 @@ def run_auto(args, wme, targets, ctx):
             print(f"{lang}: snapshot {date} ingested whole")
             # A refused sweep (above the share, or a map missing) leaves sweepdone behind, so it
             # is tried again at the next run and stays visible in the report until settled.
-            sweep_removed(lang, date, available, args.title_map, write=True)
+            sweep_or_report(lang, date, available, args.title_map)
         else:
             complete = False
             print(f"{lang}: {len(available) - len(done)} chunk(s) still in error, left for the next run")
