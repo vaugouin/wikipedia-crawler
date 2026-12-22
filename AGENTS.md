@@ -47,8 +47,8 @@ One stage of **Cinephile App** (GitHub `vaugouin`; siblings at `%USERPROFILE%/Co
 
 ---
 
-**Last Updated**: 2026-12-14
-**Current Version**: 1.1.108 
+**Last Updated**: 2026-12-22
+**Current Version**: 1.1.109 
 
 ## Backlog (Nestor second-brain)
 
