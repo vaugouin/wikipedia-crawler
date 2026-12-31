@@ -262,22 +262,26 @@ def category_key(s):
 
 
 def award_index(ref):
-    """Lookups built once over the awards and nominations held: by exact name, by parent, and the
-    name keys of each item (English and French)."""
+    """Lookups built once over the awards and nominations held: by exact name, by parent, by
+    every ending of a name (whole words: a scan of the 18,000 awards per row took over half an hour
+    on the full run), and the name keys of each item (English and French)."""
     if "_index" in ref:
         return ref["_index"]
     idx = {}
     for table in ("award", "nomination"):
-        exact, children, keys = defaultdict(set), defaultdict(set), {}
+        exact, children, endings, keys = defaultdict(set), defaultdict(set), defaultdict(set), {}
         by_id = {a["id"]: q for q, a in ref[table].items()}
         for q, a in ref[table].items():
             ks = {name_key(n) for n in (a["name"], a["name_fr"]) if n and name_key(n)}
             keys[q] = ks
             for k in ks:
                 exact[k].add(q)
+                words = k.split()
+                for i in range(len(words)):
+                    endings[" ".join(words[i:])].add(q)
             if a.get("parent") in by_id:
                 children[by_id[a["parent"]]].add(q)
-        idx[table] = {"exact": exact, "children": children, "keys": keys}
+        idx[table] = {"exact": exact, "children": children, "endings": endings, "keys": keys}
     ref["_index"] = idx
     return idx
 
@@ -307,17 +311,15 @@ def by_name(row, family, ref, table):
         if body & {t for k in idx["keys"][q] for t in k.split()}:
             return q, "name exact"
 
-    def ends(q):
-        return any(k == cat or k.endswith(" " + cat) for k in idx["keys"][q])
-
+    ending = idx["endings"].get(cat, set())
     if family and idx["children"].get(family):
-        hits = [q for q in idx["children"][family] if ends(q)]
+        hits = list(idx["children"][family] & ending)
         if len(hits) == 1:
             return hits[0], "name in family"
         return None, "family, %s" % ("no child with this name" if not hits else "several children")
     if not body or len(cat.split()) < 2:
         return None, "no family"
-    hits = [q for q, ks in idx["keys"].items() if ends(q) and any(body <= set(k.split()) for k in ks)]
+    hits = [q for q in ending if any(body <= set(k.split()) for k in idx["keys"][q])]
     if len(hits) == 1:
         return hits[0], "name with body"
     return None, "no family, %s" % ("no award with this name" if not hits else "several awards")
