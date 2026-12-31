@@ -212,6 +212,10 @@ def load(path):
         return [json.loads(line) for line in fh]
 
 
+def filled(path):
+    return os.path.exists(path) and os.path.getsize(path) > 0
+
+
 def key(f):
     return f"{f['fam']}-{f['qid']}"
 
@@ -243,24 +247,117 @@ def checked(film, answer):
     return rows, dropped
 
 
-def matched(row, links, ref):
-    """The award item of a row, through the links of its page: (qid, route) or (None, reason).
-    The category link wins; without one, the award link is kept only when the row names no
-    category (a prize that is its own category: "Palme d'Or", "Golden Lion")."""
-    for field in ("category_link", "award_link"):
-        target = row[field]
-        if not target or (field == "award_link" and row["category"].strip()):
-            continue
-        qid = links.get(link_key(target))
-        if not qid:
-            return None, f"{field} not resolved"
-        table = "award" if row["result"] == "won" else "nomination"
-        if qid in ref[table]:
-            return qid, field
-        if qid in ref["award"] or qid in ref["nomination"]:
-            return qid, f"{field}, held in the other table"
-        return None, f"{field} resolved, award not held"
-    return None, "no category link"
+STOP = set("award awards prize prizes prix premio premios festival film films cinema movie movies international national the of for "
+           "and de du des la le les l d et a au aux ceremony ceremonie annual society association critics circle academy".split())
+LEAD = re.compile(r"^(?:(?:the|prix|award|awards|prize|trophee|grand prix)\s+)?(?:(?:for|de la|de l|du|des|de|d)\s+)?")
+
+
+def category_key(s):
+    """A category as the page writes it, without what only introduces it ("Prix du", "Award for")
+    and without what follows a dash or a parenthesis ("Best Actor - Motion Picture Drama" keeps all,
+    "Prix du Public (Audience Award)" keeps the first name)."""
+    s = re.sub(r"\([^)]*\)", " ", s)
+    k = name_key(s)
+    return LEAD.sub("", k, count=1).strip()
+
+
+def award_index(ref):
+    """Lookups built once over the awards and nominations held: by exact name, by parent, and the
+    name keys of each item (English and French)."""
+    if "_index" in ref:
+        return ref["_index"]
+    idx = {}
+    for table in ("award", "nomination"):
+        exact, children, keys = defaultdict(set), defaultdict(set), {}
+        by_id = {a["id"]: q for q, a in ref[table].items()}
+        for q, a in ref[table].items():
+            ks = {name_key(n) for n in (a["name"], a["name_fr"]) if n and name_key(n)}
+            keys[q] = ks
+            for k in ks:
+                exact[k].add(q)
+            if a.get("parent") in by_id:
+                children[by_id[a["parent"]]].add(q)
+        idx[table] = {"exact": exact, "children": children, "keys": keys}
+    ref["_index"] = idx
+    return idx
+
+
+def tokens(s):
+    return {t for t in name_key(s).split() if t not in STOP and not t.isdigit() and len(t) > 1}
+
+
+def by_name(row, family, ref, table):
+    """The item of a row whose category is not linked, from the names: (qid, route) or (None, why).
+    Never guessed: one candidate only, else nothing.
+      exact    the category alone is the full name of an award ("AACTA Award for Best Film")
+      family   the award link is a family we hold; one of its children ends with the category
+               ("César Awards" + "Best Animated Film" -> "César Award for Best Animated Film")
+      body     no family: one award ends with the category and carries every distinctive word of
+               the award body ("Golden Globe Awards" + "Best Director" -> "Golden Globe Award for Best Director")"""
+    idx = award_index(ref)[table]
+    cat = category_key(row["category"])
+    full = name_key(row["category"])
+    if not cat:
+        return None, "no category"
+    body = tokens(row["award"])
+    if len(idx["exact"].get(full, ())) == 1:
+        # Wikidata holds items named just "Best Director" or "Best film": a name alone is an
+        # answer only when it carries a word of the award body ("AACTA Award for Best Film").
+        q = next(iter(idx["exact"][full]))
+        if body & {t for k in idx["keys"][q] for t in k.split()}:
+            return q, "name exact"
+
+    def ends(q):
+        return any(k == cat or k.endswith(" " + cat) for k in idx["keys"][q])
+
+    if family and idx["children"].get(family):
+        hits = [q for q in idx["children"][family] if ends(q)]
+        if len(hits) == 1:
+            return hits[0], "name in family"
+        return None, "family, %s" % ("no child with this name" if not hits else "several children")
+    if not body or len(cat.split()) < 2:
+        return None, "no family"
+    hits = [q for q, ks in idx["keys"].items() if ends(q) and any(body <= set(k.split()) for k in ks)]
+    if len(hits) == 1:
+        return hits[0], "name with body"
+    return None, "no family, %s" % ("no award with this name" if not hits else "several awards")
+
+
+def matched(row, links, ref, use_category_link=True):
+    """The award item of a row: (qid, route) or (None, reason). The link of the category wins:
+    its Wikipedia page has a Wikidata item, and T_WC_T2S_AWARD.ID_WIKIDATA is that item. Without
+    it, the award link is the answer only when the row names no category (a prize that is its own
+    category: "Palme d'Or", "Golden Frog"); else the names decide (by_name). A win is looked up
+    in the awards, a nomination in the nominations."""
+    table = "award" if row["result"] == "won" else "nomination"
+    family = None
+    if row["award_link"]:
+        family = links.get(link_key(row["award_link"]))
+    if use_category_link and row["category_link"]:
+        qid = links.get(link_key(row["category_link"]))
+        if qid and qid in ref[table]:
+            return qid, "category link"
+        if qid and (qid in ref["award"] or qid in ref["nomination"]):
+            return None, "category link, held in the other table only"
+        if qid:
+            return None, "category link resolved, not held"
+    if not row["category"].strip():
+        if family and family in ref[table]:
+            return family, "award link"
+        return None, "no category, award not held"
+    qid, how = by_name(row, family if family in ref["award"] else None, ref, table)
+    if not qid and table == "nomination":
+        # A category nobody was recorded as nominated for on Wikidata has no nomination row; the
+        # awards table may still hold it. Reported apart: there is no nomination record to link to.
+        q2, _ = by_name(row, family if family in ref["award"] else None, ref, "award")
+        if q2:
+            return None, "name found among awards only"
+    return qid, how
+
+
+def label_of(ref, qid):
+    a = ref["award"].get(qid) or ref["nomination"].get(qid)
+    return a["name"] if a else ""
 
 
 def request(f, model=HAIKU):
@@ -274,11 +371,22 @@ def request(f, model=HAIKU):
 
 
 def batch(c, requests, name):
+    """Create the batch, or take up the one a previous run created and did not wait for (its id is
+    kept in batch-<name>.txt, so a run interrupted while the batch processes does not pay twice)."""
     import reception_labels as rl
-    b = c.messages.batches.create(requests=requests)
-    print(f"{name}: batch {b.id}, {len(requests)} requests", flush=True)
+    id_path = os.path.join(WORKDIR, f"batch-{name}.txt")
+    if os.path.exists(id_path):
+        with open(id_path, encoding="utf-8") as fh:
+            batch_id = fh.read().strip()
+        print(f"{name}: batch {batch_id} taken up", flush=True)
+    else:
+        batch_id = c.messages.batches.create(requests=requests).id
+        with open(id_path, "w", encoding="utf-8") as fh:
+            fh.write(batch_id)
+        print(f"{name}: batch {batch_id}, {len(requests)} requests", flush=True)
+    rows = list(rl.batch_results(c, batch_id))
     with open(os.path.join(WORKDIR, f"answers-{name}.jsonl"), "w", encoding="utf-8") as out:
-        for rec in rl.batch_results(c, b.id):
+        for rec in rows:
             out.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
@@ -292,7 +400,7 @@ def run(envfile):
     from anthropic.types.messages.batch_create_params import Request
     films = load(FILMS)
     c = pp.client(envfile)
-    if not os.path.exists(os.path.join(WORKDIR, "answers-haiku.jsonl")):
+    if not filled(os.path.join(WORKDIR, "answers-haiku.jsonl")):
         batch(c, [request(f) for f in films], "haiku")
     answers = {r["qid"]: r for r in load(os.path.join(WORKDIR, "answers-haiku.jsonl")) if "answer" in r}
     requests = []
@@ -307,7 +415,7 @@ def run(envfile):
                 system=[{"type": "text", "text": JUDGE_SYSTEM + system_of(fam), "cache_control": {"type": "ephemeral"}}],
                 output_config={"effort": JUDGE["effort"], "format": {"type": "json_schema", "schema": JUDGE_SCHEMA}},
                 messages=[{"role": "user", "content": f"# Text\n\n{pp.film_text(f)}\n\n# Rows\n\n{listing}"}])))
-    if requests and not os.path.exists(os.path.join(WORKDIR, "answers-judge.jsonl")):
+    if requests and not filled(os.path.join(WORKDIR, "answers-judge.jsonl")):
         batch(c, requests, "judge")
 
 
@@ -331,6 +439,7 @@ def report():
         if not keys:
             continue
         result, route, dropped, with_rows = Counter(), Counter(), 0, 0
+        name_check, name_bad = Counter(), []
         new, known, examples = Counter(), Counter(), []
         held_found = held_total = 0
         for k in keys:
@@ -349,14 +458,23 @@ def report():
                     continue
                 qid, how = matched(r, ref["links"].get(k, {}), ref)
                 route[(r["result"], how)] += 1
+                if r["category_link"]:
+                    # Rows whose category is linked give the truth for free: what would the names
+                    # alone have answered?
+                    truth = ref["links"].get(k, {}).get(link_key(r["category_link"]))
+                    guess, _ = matched(r, ref["links"].get(k, {}), ref, use_category_link=False)
+                    if truth and guess:
+                        name_check["same" if guess == truth else "different"] += 1
+                        if guess != truth and len(name_bad) < 40:
+                            name_bad.append(f"  - {k} names say {label_of(ref, guess)}, link says {label_of(ref, truth) or truth}: "
+                                            f"{r['award']} / {r['category']}")
                 if not qid:
                     continue
                 found.add(qid)
                 have = held_won if r["result"] == "won" else held_nom | held_won
                 (known if qid in have else new)[r["result"]] += 1
                 if qid not in have and len(examples) < 400:
-                    label = (ref["award"].get(qid) or ref["nomination"].get(qid))["name"]
-                    examples.append(f"  - {k} new {r['result']}: {label} ({r['year'] or '-'}) <- {r['award']} / {r['category'] or '-'}")
+                    examples.append(f"  - {k} new {r['result']} by {how}: {label_of(ref, qid)} ({r['year'] or '-'}) <- {r['award']} / {r['category'] or '-'}")
             held_total += len(held_won)
             held_found += len(held_won & found)
         n = sum(result.values())
@@ -368,6 +486,8 @@ def report():
             say(f"- {res}: {total} rows; matching: {parts}")
             say(f"  - matched to an award we hold: {known[res] + new[res]} ({(known[res] + new[res]) / max(1, total):.0%}); "
                 f"already held for this work {known[res]}, NEW {new[res]}")
+        say(f"- Names against links, on the rows whose category is linked: {dict(name_check)}")
+        lines.extend(name_bad)
         say(f"- Wins Wikidata gives for these works: {held_total}; found again on the page and matched: {held_found} "
             f"({held_found / max(1, held_total):.0%})")
         ok = detail = wrong = missed = graded = 0
