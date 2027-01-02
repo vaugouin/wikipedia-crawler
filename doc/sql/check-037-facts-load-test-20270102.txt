@@ -1,0 +1,11 @@
+-- check-037-facts-load-test.sql
+-- run on vaugouindb (container damp-vaugouin-com-mariadb-1) at 2027-01-02 11:39:48 +0100
+--
+| K   | LISTED | FOUND | SAME_ITEM | WITH_T2S |
+| FIX |    354 |   354 |       354 |      354 |
+| ITEM_TYPE | N      |
+| movie     | 332510 |
+| serie     |  86116 |
+| DEATH | 749 |
+| PLACE | 753 |
+| AWARD | 2424 |
