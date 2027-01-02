@@ -290,6 +290,23 @@ def tokens(s):
     return {t for t in name_key(s).split() if t not in STOP and not t.isdigit() and len(t) > 1}
 
 
+# Words that tell nothing of the body that gives a prize: sharing one of them proves nothing.
+GENERIC = {"award", "awards", "prize", "prizes", "prix", "grand", "best", "film", "films", "festival", "director", "jury", "medal",
+           "honorary", "honor", "honour", "doctorate", "lyric", "lyrics", "audience", "ceremony", "star", "international"}
+# A festival does not give the prizes of the critics or the academy of its city.
+OTHER_BODY = {"critics", "academy", "association", "society", "state", "sports", "anime", "writers"}
+SISTER = {"latin", "international"}
+
+
+def other_body(row, keys):
+    """True when a name that fits belongs to another body: "Chicago International Film Festival" +
+    "Best Actor" is not the Chicago Film Critics Association's prize, nor "Grammy Awards" the Latin Grammys."""
+    # All the words, not tokens(): STOP drops "international" and "critics", which decide here.
+    said = {"international" if t.startswith("internationa") else t for t in name_key(row["award"] + " " + row["category"]).split()}
+    words = {t for k in keys for t in k.split()}
+    return bool(SISTER & words - said) or ("festival" in name_key(row["award"]).split() and "festival" not in words and bool(OTHER_BODY & words - said))
+
+
 def by_name(row, family, ref, table):
     """The item of a row whose category is not linked, from the names: (qid, route) or (None, why).
     Never guessed: one candidate only, else nothing.
@@ -308,7 +325,7 @@ def by_name(row, family, ref, table):
         # Wikidata holds items named just "Best Director" or "Best film": a name alone is an
         # answer only when it carries a word of the award body ("AACTA Award for Best Film").
         q = next(iter(idx["exact"][full]))
-        if body & {t for k in idx["keys"][q] for t in k.split()}:
+        if (body - GENERIC) & {t for k in idx["keys"][q] for t in k.split()}:
             return q, "name exact"
 
     ending = idx["endings"].get(cat, set())
@@ -320,6 +337,8 @@ def by_name(row, family, ref, table):
     if not body or len(cat.split()) < 2:
         return None, "no family"
     hits = [q for q in ending if any(body <= set(k.split()) for k in idx["keys"][q])]
+    if len(hits) == 1 and other_body(row, idx["keys"][hits[0]]):
+        return None, "no family, name of another body"
     if len(hits) == 1:
         return hits[0], "name with body"
     return None, "no family, %s" % ("no award with this name" if not hits else "several awards")

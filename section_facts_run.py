@@ -39,7 +39,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import awards_pilot as ap
 import production_facts_pilot as pp
-from awards_run import q
+from awards_run import q as awards_q
 
 WORKDIR = os.path.join("dumpdata", "facts-run")
 REFERENCE = os.path.join(WORKDIR, "reference.txt")
@@ -88,7 +88,7 @@ Results ("results"), one row per award, category, year, work and result:
 - result_text: the outcome as the text writes it ("Won", "Nominated", "2nd place"); an empty string when it writes none.
 - In a table, a cell shared by several lines (year, award, work) may be written on the first of them only, or be left empty below: carry it down to the lines it covers. A heading ("Nominations", "César Awards", "2012") gives its information to every line below it.
 - A table line with several results gives one row per result. One prize for several works gives one row per work.
-- A place on a magazine's list or a ranking, a retrospective, a jury membership, a record or a sales certification gives no row. A summary line that only counts ("she won 12 awards") gives no row."""
+- A place on a magazine's list or a ranking, a retrospective, a jury membership, a record, a sales certification or the membership of an academy gives no row. A sports title, championship, league win or statistical lead (a wrestling championship, a batting title, an Olympic medal) gives no row; a prize voted to a sports person does (most valuable player, player of the year, a hall of fame). A summary line that only counts ("she won 12 awards") gives no row."""
 
 FILMING_SYSTEM = f"""You read the filming sections of a film's or television series' {{language}} Wikipedia article (with its lead). Return the places where it was filmed.
 
@@ -580,6 +580,12 @@ def summary(task):
 
 def sha1(*parts):
     return hashlib.sha1("|".join(str(p) for p in parts).encode("utf-8")).hexdigest()
+
+
+def q(value):
+    r"""As awards_run.q, with a slash for the backslash of the sequences the mariadb client takes for a command
+    (\! \. \T \P \e), which a page can hold: the server gate refuses a file that contains one."""
+    return awards_q(re.sub(r"\\+(?=[!.TPe])", "/", value) if isinstance(value, str) else value)
 
 
 def cell(s, n=300):
