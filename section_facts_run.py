@@ -552,7 +552,9 @@ def cell(s, n=300):
 
 
 TABLE = {"awards": "T_WC_T2S_WIKIPEDIA_AWARD", "filming": "T_WC_T2S_WIKIPEDIA_PLACE", "death": "T_WC_T2S_WIKIPEDIA_DEATH"}
-READ_TASK = {"awards": "awards", "filming": "filming", "death": "death"}
+# Persons have a task name of their own: the load of movies and series replaces every hash of task
+# 'awards', and process 89 of tmdb-movie-preprocess counts them to tell a half-loaded table.
+READ_TASK = {"awards": "awards_person", "filming": "filming", "death": "death"}
 COLUMNS = {
     "awards": "ID_WIKIDATA, ITEM_TYPE, LANG, ROW_KEY, AWARD_NAME, AWARD_LINK, CATEGORY_NAME, CATEGORY_LINK, CEREMONY_LINK, AWARD_YEAR, "
               "WORK_NAME, WORK_LINK, WORK_ID_WIKIDATA, RESULT_CODE, RESULT_TEXT, EVIDENCE, AWARD_ID_WIKIDATA, CEREMONY_ID_WIKIDATA, MATCH_ROUTE",
