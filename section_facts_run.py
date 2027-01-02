@@ -96,13 +96,13 @@ FILMING_SYSTEM = f"""You read the filming sections of a film's or television ser
 
 General rules
 - Explicit only. Every row needs a clause in the text that says this work was filmed, shot or recorded in that place. Never add a place from what you know about the work outside the text.
-- Real places only, where filming took place. These give no row: the place where the story is set, a place that was considered, planned or scouted and not used, the place a set recreates or a location stands in for, a place where only the post-production, the music, the casting or the release took place, and the filming places of another work.
+- Real places only, where filming took place. These give no row: the place where the story is set, a place that was considered, planned or scouted and not used, the place a set recreates or a location stands in for, a place where only the post-production, the music, the casting or the release took place, a place where only sounds were recorded, a place where the crew lived or travelled without filming, and the filming places of another work.
 {QUOTE_RULE}
 
 Places ("places"), one row per place, the most precise the text names:
 - place: the place as written, without the link syntax ("Hyde Park", "Vancouver", "Pinewood Studios"), without the larger place that follows it.
 - place_link: the target of the link on the place when the text links it, copied exactly; an empty string when it is not linked.
-- within: the town, else the region, else the country the text puts the place in, as written ("London" for "Hyde Park, London"); an empty string when the text gives none.
+- within: the town, else the region, else the country the text puts the place in, as written ("London" for "Hyde Park, London"); an empty string when the text gives none. A place that is only near, or outside, a town is not within it.
 - within_link: the target of the link on that larger place, copied exactly; an empty string when it is not linked.
 - kind, one of:
   - location: a town, region, country, landscape, street, building or site used for filming.
@@ -329,16 +329,26 @@ def checked(task, f, answer, ref):
     return rows, dropped
 
 
+# French pages link a town to "Liste de films tournés à Paris": that page is not the place.
+LIST_PAGE = re.compile(r"^(Liste d|List of )|au cinéma$|in film$")
+
+
 def place_titles(links, ref):
     """{title of a Wikipedia article: item} over the links of every page read, for the places we
-    hold: an unlinked "Vancouver" is the subject of the article named Vancouver. A title that leads
-    to two items is left out. One dictionary per language."""
-    found = {"en": defaultdict(set), "fr": defaultdict(set)}
+    hold: an unlinked "Vancouver" is the subject of the article named Vancouver. A title must lead to
+    the same item in 19 links of 20: a few stray links must not cost "Paris", and a title that truly
+    names two places stays out. One dictionary per language."""
+    found = {"en": defaultdict(Counter), "fr": defaultdict(Counter)}
     for k, page in links.items():
         for title, item in page.items():
-            found[FAMILY_LANG[k[0]]][title].add(item)
-    return {lang: {t: next(iter(i)) for t, i in titles.items() if len(i) == 1 and next(iter(i)) in ref["place"]}
-            for lang, titles in found.items()}
+            found[FAMILY_LANG[k[0]]][title][item] += 1
+    out = {"en": {}, "fr": {}}
+    for lang, titles in found.items():
+        for title, items in titles.items():
+            item, n = items.most_common(1)[0]
+            if item in ref["place"] and n >= 0.95 * sum(items.values()):
+                out[lang][title] = item
+    return out
 
 
 def match_place(r, links, titles, ref, use_links=True):
@@ -348,7 +358,7 @@ def match_place(r, links, titles, ref, use_links=True):
     lies in it (T_WC_T2S_LOCATION_ANCESTOR): "Paris" in "Paris, Texas" must not become the capital."""
     def item_of(name, target):
         """(item, route, known): known says that the link settled the question, held or not."""
-        if target and use_links:
+        if target and use_links and not LIST_PAGE.search(ap.link_key(target)):
             item = links.get(ap.link_key(target))
             if item:
                 return (item if item in ref["place"] else None), "link", True
