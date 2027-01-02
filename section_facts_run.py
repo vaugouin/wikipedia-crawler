@@ -305,6 +305,32 @@ def cost(records, model):
 
 # ---- what is kept of an answer, and what it is matched to -----------------------------------------
 
+# T_WC_T2S_DEATH holds several entries for one cause: "heart attack" has 3 persons against 3,202 for
+# "myocardial infarction". The model picks either, so each rare twin goes to the entry Wikidata fills,
+# else a question on one cause finds only a part of the persons. An empty name drops a code that says
+# nothing of the cause.
+SAME_CAUSE = {
+    "heart attack": "myocardial infarction", "airplane crash": "aviation accident", "aircraft crash": "aviation accident",
+    "accident": "accidental death", "murder": "homicide", "assassination": "homicide",
+    "postoperative complications": "surgical complications", "Bloodstream infection": "sepsis",
+    "Lewy body dementia": "dementia with Lewy bodies", "AIDS related disease": "death from AIDS-related complications",
+    "HIV/AIDS": "death from AIDS-related complications", "execution": "capital punishment",
+    "complication": "", "disease": "", "illness": "", "terminal illness": "", "collapse": "", "undetermined": "",
+    "pending investigation": "", "organ dysfunction": "",
+}
+
+
+def cause_code(r, known):
+    """The entry of the closed list kept for a cause. "complications from a stroke" coded "complication"
+    goes to the longest entry its words hold, unless surgery stands between the two."""
+    code = SAME_CAUSE.get(r["code"], r["code"])
+    if r["code"] == "complication" and "surgery" not in r["cause"].lower():
+        names = [n for n in known if SAME_CAUSE.get(n, n) and re.search(rf"\b{re.escape(n.lower())}\b", r["cause"].lower())]
+        if names:
+            code = max(names, key=len)
+            code = SAME_CAUSE.get(code, code)
+    return code if code in known else ""
+
 def checked(task, f, answer, ref):
     """Rows whose quote is in the text, without doubles. A cause outside the closed list loses its
     code; a place name must be in the text."""
@@ -316,8 +342,7 @@ def checked(task, f, answer, ref):
         elif task == "filming":
             name, k = r["place"], (ap.name_key(r["place"]), ap.name_key(r["within"]))
         else:
-            if r["code"] not in ref["death"]:
-                r = dict(r, code="")
+            r = dict(r, code=cause_code(r, ref["death"]))
             name, k = r["cause"], r["code"] or ap.name_key(r["cause"])
         if not name.strip() or not r["quote"].strip() or pp.norm(r["quote"]) not in text:
             dropped += 1
